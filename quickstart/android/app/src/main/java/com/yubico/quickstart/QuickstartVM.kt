@@ -15,10 +15,10 @@ import com.yubico.quickstart.helpers.CredentialContainer
 import com.yubico.quickstart.track.arkg.ARKGTrackViewModel
 import com.yubico.quickstart.track.credentials.CredentialTrackViewModel
 import com.yubico.quickstart.track.info.InfoTrackViewModel
+import com.yubico.quickstart.track.piv.PivTrackViewModel
 import com.yubico.quickstart.track.ppuat.PpuatTrackViewModel
 import com.yubico.quickstart.track.signing.SigningTrackViewModel
 import com.yubico.yubikit.fido.android.ui.FidoClient
-import com.yubico.yubikit.piv.PivSession
 import kotlinx.coroutines.launch
 
 class QuickstartVM(
@@ -30,8 +30,6 @@ class QuickstartVM(
     val trackVm: MutableState<ViewModel?> = mutableStateOf(null)
 
     private lateinit var fido: FidoClient
-
-    private lateinit var piv: PivSession
 
     private lateinit var container: CredentialContainer
 
@@ -53,6 +51,7 @@ class QuickstartVM(
             index++ -> PpuatTrackViewModel(activity, container)
             index++ -> SigningTrackViewModel(activity, fido)
             index++ -> ARKGTrackViewModel(fido)
+            index++ -> PivTrackViewModel(container)
 
             else -> TODO("Implement track with index $trackIndex.")
         }

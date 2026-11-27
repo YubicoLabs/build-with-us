@@ -63,6 +63,8 @@ import com.yubico.quickstart.track.credentials.CredentialTrackView
 import com.yubico.quickstart.track.credentials.CredentialTrackViewModel
 import com.yubico.quickstart.track.info.InfoTrackView
 import com.yubico.quickstart.track.info.InfoTrackViewModel
+import com.yubico.quickstart.track.piv.PivTrackView
+import com.yubico.quickstart.track.piv.PivTrackViewModel
 import com.yubico.quickstart.track.ppuat.PpuatTrackView
 import com.yubico.quickstart.track.ppuat.PpuatTrackViewModel
 import com.yubico.quickstart.track.signing.SigningTrackView
@@ -140,7 +142,8 @@ class MainActivity : ComponentActivity() {
                                     stringResource(R.string.track_credential),
                                     stringResource(R.string.track_ppuat),
                                     stringResource(R.string.track_sign),
-                                    stringResource(R.string.track_arkg)
+                                    stringResource(R.string.track_arkg),
+                                    stringResource(R.string.track_piv),
                                 )
                             ) {
                                 vm.startTrack(it, this@MainActivity)
@@ -176,6 +179,13 @@ class MainActivity : ComponentActivity() {
 
                             index++ -> ARKGTrackView(
                                 vm.trackVm.value as ARKGTrackViewModel,
+                                onCopyToClipBoard = vm::copyToClipBoard
+                            ) {
+                                vm.trackNumber.value = null
+                            }
+
+                            index++ -> PivTrackView(
+                                vm.trackVm.value as PivTrackViewModel,
                                 onCopyToClipBoard = vm::copyToClipBoard
                             ) {
                                 vm.trackNumber.value = null

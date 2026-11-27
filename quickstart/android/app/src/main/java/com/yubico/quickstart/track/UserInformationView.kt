@@ -81,16 +81,15 @@ fun UserInformationView(
                     }
 
                     Box(
-                        modifier = Modifier.Companion
+                        modifier = (onInformationSelected?.let {
+                            Modifier.clickable { onInformationSelected(index) }
+                        } ?: Modifier)
                             .defaultMinSize(minHeight = 48.dp)
                             .fillMaxWidth()
                             .background(color),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Text(
-                            modifier = onInformationSelected?.let {
-                                Modifier.clickable { onInformationSelected(index) }
-                            } ?: Modifier.Companion,
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                             text = information

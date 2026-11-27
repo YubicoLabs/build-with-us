@@ -27,4 +27,8 @@
     <string name="general_waiting_for_yubikey">Please interact\nwith your YubiKey.</string>
     <string name="track_credential_select_algorithm">Algorithms</string>
     <string name="track_credential_select_algorithm_description">Select one of the following algorithms for credential creation.</string>
+    <string name="track_piv">PIV</string>
+    <string name="track_piv_select_title">PIV Selection</string>
+    <string name="track_piv_select_message">Please select from the following options:</string>
+    <string name="track_piv_select_information_option">Show Information</string>
 </resources>

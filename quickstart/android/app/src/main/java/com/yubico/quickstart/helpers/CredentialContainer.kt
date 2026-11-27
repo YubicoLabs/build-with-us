@@ -13,6 +13,7 @@ import android.widget.EditText
 import com.yubico.quickstart.helpers.Operation.CreateOperation
 import com.yubico.quickstart.helpers.Operation.GetInfoOperation
 import com.yubico.quickstart.helpers.Operation.GetOperation
+import com.yubico.quickstart.helpers.Operation.GetPivInfoOperation
 import com.yubico.quickstart.helpers.Operation.GetUvTokenOperation
 import com.yubico.quickstart.helpers.Operation.GetWithUvOperation
 import com.yubico.yubikit.android.YubiKitManager
@@ -21,7 +22,9 @@ import com.yubico.yubikit.android.transport.nfc.NfcNotAvailable
 import com.yubico.yubikit.android.transport.nfc.NfcYubiKeyDevice
 import com.yubico.yubikit.android.transport.usb.UsbConfiguration
 import com.yubico.yubikit.android.transport.usb.UsbYubiKeyDevice
+import com.yubico.yubikit.core.Version
 import com.yubico.yubikit.core.YubiKeyDevice
+import com.yubico.yubikit.core.application.SessionVersionOverride
 import com.yubico.yubikit.core.fido.CtapException
 import com.yubico.yubikit.core.smartcard.SmartCardConnection
 import com.yubico.yubikit.core.util.Callback
@@ -39,6 +42,7 @@ import com.yubico.yubikit.fido.webauthn.PublicKeyCredentialParameters
 import com.yubico.yubikit.fido.webauthn.PublicKeyCredentialRequestOptions
 import com.yubico.yubikit.management.DeviceInfo
 import com.yubico.yubikit.management.ManagementSession
+import com.yubico.yubikit.piv.PivSession
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration.Companion.seconds
@@ -323,7 +327,6 @@ sealed class Operation(
             )
         }
 
-
         private fun askForCredentialSelection(
             available: MultipleAssertionsAvailable,
             success: (PublicKeyCredential) -> Unit,
@@ -383,7 +386,85 @@ sealed class Operation(
             }
         }
     }
+
+    class GetPivInfoOperation(
+        val success: (Information) -> Unit,
+        override val failure: (Throwable) -> Unit,
+    ) : Operation(failure), Pinless {
+        companion object {
+            var overwritten = false
+        }
+
+        data class Information(
+            val version: String,
+            val versionOverride: Boolean,
+            val serialNumber: String,
+            val managementKeyMetadataKeyType: String,
+            val managementKeyMetadataTouchPolicy: String,
+            val managementKeyMetadataIsDefaultValue: Boolean,
+            val managementKeyTypeValue: String,
+            val managementKeyTypeCipherName: String,
+            val managementKeyTypeKeyLength: Int,
+            val managementKeyTypeChallengeLength: Int,
+            val pinAttempts: Int,
+            val pinMetadataDefaultValue: Boolean,
+            val pinMetadataTotalAttempts: Int,
+            val pinMetadataAttemptsRemaining: Int,
+            val pukMetadataDefaultValue: Boolean,
+            val pukMetadataTotalAttempts: Int,
+            val pukMetadataAttemptsRemaining: Int,
+        )
+
+        override fun invoke(device: YubiKeyDevice, pin: String?) {
+            val connection = device.openConnection(SmartCardConnection::class.java)
+            try {
+                val piv = PivSession(connection)
+
+                val originalVersion = piv.version
+                if (originalVersion.isLessThan(1, 0, 0)) {
+                    Log.i("PIV", "Overriding debug versions")
+                    overwritten = true
+                    SessionVersionOverride.set(
+                        Version(6, 6, 6)
+                    )
+                }
+
+                val info = piv.toInformation(overwritten)
+
+                if (overwritten) {
+                    overwritten = false
+                    SessionVersionOverride.set(originalVersion)
+                }
+
+                success(info)
+            } catch (th: Throwable) {
+                failure(th)
+            } finally {
+                connection.close()
+            }
+        }
+    }
 }
+
+private fun PivSession.toInformation(overwritten: Boolean) = GetPivInfoOperation.Information(
+    version = version.toString(),
+    versionOverride = overwritten,
+    serialNumber = serialNumber.toString(),
+    managementKeyMetadataKeyType = managementKeyMetadata.keyType.name,
+    managementKeyMetadataTouchPolicy = managementKeyMetadata.touchPolicy.name,
+    managementKeyMetadataIsDefaultValue = managementKeyMetadata.isDefaultValue(),
+    managementKeyTypeValue = managementKeyType.name,
+    managementKeyTypeCipherName = managementKeyType.cipherName,
+    managementKeyTypeKeyLength = managementKeyType.keyLength,
+    managementKeyTypeChallengeLength = managementKeyType.challengeLength,
+    pinAttempts = pinAttempts,
+    pinMetadataDefaultValue = pinMetadata.isDefaultValue(),
+    pinMetadataTotalAttempts = pinMetadata.totalAttempts,
+    pinMetadataAttemptsRemaining = pinMetadata.attemptsRemaining,
+    pukMetadataDefaultValue = pukMetadata.isDefaultValue(),
+    pukMetadataTotalAttempts = pukMetadata.totalAttempts,
+    pukMetadataAttemptsRemaining = pukMetadata.attemptsRemaining,
+)
 
 private data class LastPin(
     val pin: String,
@@ -466,6 +547,27 @@ class CredentialContainer(
 
         lastOperation =
             GetInfoOperation(
+                success = {
+                    stopDiscoveries()
+                    successCallback(it)
+                },
+                failure = {
+                    lastPinUsed = null
+                    stopDiscoveries()
+                    failureCallback(it)
+                }
+            )
+    }
+
+    fun getPiv(
+        failureCallback: (Throwable) -> Unit = { Log.e(tagForLog, "NO INFO", it) },
+        successCallback: (GetPivInfoOperation.Information) -> Unit,
+    ) {
+        Log.i(tagForLog, "yubico getpiv called.")
+        startDiscoveries()
+
+        lastOperation =
+            GetPivInfoOperation(
                 success = {
                     stopDiscoveries()
                     successCallback(it)
