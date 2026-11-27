@@ -1,7 +1,5 @@
 package com.yubico.quickstart.track.credentials
 
-import android.app.Activity
-import android.app.Application
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
@@ -22,8 +20,9 @@ import kotlin.random.asKotlinRandom
 import com.yubico.quickstart.logging.YOLOLogger as Log
 
 class CredentialTrackViewModel(
-    application: Application
-) : TrackViewModel(application) {
+    val container: CredentialContainer,
+    val fido: FidoClient,
+) : TrackViewModel() {
 
     data class CreatedAndAttested(
         val createCredentialOption: String,
@@ -55,15 +54,12 @@ class CredentialTrackViewModel(
 
     val state: MutableState<State> = mutableStateOf(State.InProgress)
 
-    lateinit var client: FidoClient
-
-    override suspend fun execute(client: FidoClient, activity: Activity) {
-        this.client = client
+    override suspend fun execute() {
         viewModelScope.launch {
             clearLogs()
             state.value = State.InProgress
 
-            CredentialContainer(activity).getInfo(
+            container.getInfo(
                 failureCallback = {
                     state.value = State.Error("ERRROR", "$it", Log.logs)
                 }
@@ -140,7 +136,7 @@ class CredentialTrackViewModel(
         }
         """.trimIndent()
 
-        val credentialResultOption = client.makeCredential(
+        val credentialResultOption = fido.makeCredential(
             origin = Origin("https://$domain"),
             request = credentialCreateOptions,
             clientDataHash = null, // let the SDK calculate
@@ -151,7 +147,7 @@ class CredentialTrackViewModel(
         } else {
             val credentialResult = credentialResultOption.getOrThrow()
             val (credentialAttestationOptions, credentialAssertionResult) = attestCredential(
-                client, domain, credentialResult
+                fido, domain, credentialResult
             )
 
             CreatedAndAttested(

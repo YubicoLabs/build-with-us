@@ -21,7 +21,6 @@ import com.yubico.yubikit.android.transport.nfc.NfcNotAvailable
 import com.yubico.yubikit.android.transport.nfc.NfcYubiKeyDevice
 import com.yubico.yubikit.android.transport.usb.UsbConfiguration
 import com.yubico.yubikit.android.transport.usb.UsbYubiKeyDevice
-import com.yubico.yubikit.core.YubiKeyConnection
 import com.yubico.yubikit.core.YubiKeyDevice
 import com.yubico.yubikit.core.fido.CtapException
 import com.yubico.yubikit.core.smartcard.SmartCardConnection
@@ -52,13 +51,54 @@ interface Pinless
 sealed class Operation(
     open val failure: (Throwable) -> Unit,
 ) {
-    data class GetUvTokenOperation(
+    abstract operator fun invoke(
+        device: YubiKeyDevice,
+        pin: String?,
+    )
+
+    class GetUvTokenOperation(
         val rpId: String,
         val success: (serialNumber: Int, token: ByteArray) -> Unit,
         override val failure: (Throwable) -> Unit,
-    ) : Operation(failure)
+    ) : Operation(failure) {
+        override operator fun invoke(
+            device: YubiKeyDevice,
+            pin: String?,
+        ) {
+            if (pin.isNullOrEmpty()) {
+                failure(
+                    UserNotAuthenticatedException("User did enter empty pin.")
+                )
 
-    data class GetInfoOperation(
+                return
+            }
+
+            val connection = device.openConnection(SmartCardConnection::class.java)
+            try {
+                val session = Ctap2Session(connection)
+                val clientPin = ClientPin(session, PinUvAuthProtocolV2())
+                val token = clientPin.getPinToken(
+                    pin.toCharArray(),
+                    ClientPin.PIN_PERMISSION_PCMR,
+                    null
+                )
+
+                val management = ManagementSession(connection)
+                val serialNumber = management.deviceInfo.serialNumber
+
+                // print blinded token as debug message. Remember: Never print tokens in production.
+                Log.d(tagForLog, "Token for device $serialNumber created: ${token.size * "•"}.")
+                success(serialNumber ?: -1, token)
+            } catch (th: Throwable) {
+                Log.e(tagForLog, "Couldn't create a session.", th)
+                failure(th)
+            } finally {
+                connection.close()
+            }
+        }
+    }
+
+    class GetInfoOperation(
         val success: (Information) -> Unit,
         override val failure: (Throwable) -> Unit,
     ) : Operation(failure), Pinless {
@@ -122,25 +162,227 @@ sealed class Operation(
                 val authenticatorConfigCommands: List<Int>?,
             )
         }
+
+        override operator fun invoke(device: YubiKeyDevice, pin: String?) {
+            val connection = device.openConnection(SmartCardConnection::class.java)
+            try {
+                val session = Ctap2Session(connection)
+                val sessionInfo = session.info
+
+                val management = ManagementSession(connection)
+                val deviceInfo = management.deviceInfo
+
+                success(
+                    Information(
+                        device = deviceInfo.toDeviceInformation(device),
+                        session = sessionInfo.toSessionInformation(),
+                    )
+                )
+            } catch (th: Throwable) {
+                failure(th)
+            } finally {
+                connection.close()
+            }
+        }
     }
 
     data class CreateOperation(
         val options: PublicKeyCredentialCreationOptions,
         val success: (PublicKeyCredential) -> Unit,
         override val failure: (Throwable) -> Unit,
-    ) : Operation(failure)
+    ) : Operation(failure) {
+        override operator fun invoke(device: YubiKeyDevice, pin: String?) {
+
+            val connection = device.openConnection(SmartCardConnection::class.java)
+
+            val client = WebAuthnClient.create(connection, listOf(), null)
+            val domain = options.rp.id ?: ""
+
+            val clientJson: ByteArray =
+                getClientOptions(
+                    type = "webauthn.create",
+                    origin = domain,
+                    challenge =
+                        encodeToString(
+                            options.challenge,
+                            NO_PADDING or NO_WRAP or URL_SAFE,
+                        ),
+                )
+
+            val enterprise = null
+            val state = null
+
+            try {
+                val result: PublicKeyCredential =
+                    client.makeCredential(
+                        ClientDataProvider.fromClientDataJson(clientJson),
+                        options,
+                        domain,
+                        pin?.toCharArray(),
+                        enterprise,
+                        state,
+                    )
+                client.close()
+
+                Log.i(tagForLog, "Done, created $result.")
+                success(result)
+            } catch (ctap: CtapException) {
+                Log.e(tagForLog, "Protocol exception: '${ctap.ctapError.toHumanReadable()}'.", ctap)
+                failure(ctap)
+            } catch (th: Throwable) {
+                Log.e(tagForLog, "Unexpected error: '${th.message}'.", th)
+                failure(th)
+            } finally {
+                connection.close()
+            }
+        }
+    }
 
     data class GetOperation(
+        val activity: Activity,
         val options: PublicKeyCredentialRequestOptions,
         val success: (credential: PublicKeyCredential) -> Unit,
         override val failure: (Throwable) -> Unit,
-    ) : Operation(failure)
+    ) : Operation(failure) {
+        override operator fun invoke(device: YubiKeyDevice, pin: String?) {
+            val connection = device.openConnection(SmartCardConnection::class.java)
+            val client = WebAuthnClient.create(connection, listOf(), null)
+
+            val domain = options.rpId ?: ""
+            val clientDataJson =
+                getClientOptions(
+                    type = "webauthn.get",
+                    origin = domain,
+                    challenge =
+                        encodeToString(
+                            options.challenge,
+                            NO_PADDING or NO_WRAP or URL_SAFE,
+                        ),
+                )
+            val enterprise = null
+            try {
+                val result =
+                    client.getAssertion(
+                        ClientDataProvider.fromClientDataJson(clientDataJson),
+                        options,
+                        domain,
+                        pin?.toCharArray(),
+                        enterprise,
+                    )
+
+                client.close()
+
+                Log.i(tagForLog, "Done, got $result.")
+                success(result)
+            } catch (ctap: CtapException) {
+                Log.e(tagForLog, "Protocol exception: '${ctap.ctapError.toHumanReadable()}'.", ctap)
+                failure(ctap)
+            } catch (multiple: MultipleAssertionsAvailable) {
+                Log.i(tagForLog, "Found several assertions. User selection needed.")
+                requestSelection(device, pin, multiple)
+            } catch (th: Throwable) {
+                Log.e(tagForLog, "Unexpected error: '${th.message}'.", th)
+                failure(th)
+            }
+        }
+
+        private fun requestSelection(
+            device: YubiKeyDevice,
+            pin: String?,
+            multiple: MultipleAssertionsAvailable,
+        ) {
+            askForCredentialSelection(
+                multiple,
+                success = { credential ->
+                    GetOperation(
+                        activity = activity,
+                        options = PublicKeyCredentialRequestOptions(
+                            options.challenge,
+                            options.timeout,
+                            options.rpId,
+                            mutableListOf(
+                                PublicKeyCredentialDescriptor(
+                                    "public-key",
+                                    credential.rawId,
+                                    null,
+                                ),
+                            ),
+                            options.userVerification,
+                            options.extensions
+                        ),
+                        success,
+                        failure,
+                    ).invoke(
+                        device = device,
+                        pin = pin
+                    )
+                },
+                failure = {
+                    failure(Throwable("Credential not selected."))
+                },
+            )
+        }
+
+
+        private fun askForCredentialSelection(
+            available: MultipleAssertionsAvailable,
+            success: (PublicKeyCredential) -> Unit,
+            failure: () -> Unit,
+        ) {
+            Dispatchers.Main.dispatch(EmptyCoroutineContext) {
+                val items = available.users.map { it.displayName }.toTypedArray()
+                val listener =
+                    DialogInterface.OnClickListener { dialog, which ->
+                        val credential = available.select(which)
+                        Log.i(tagForLog, "credential selected: $credential")
+                        dialog?.dismiss()
+
+                        success(credential)
+                    }
+
+                AlertDialog.Builder(activity)
+                    .setTitle("Select Credential")
+                    .setItems(items, listener)
+                    .setNegativeButton(android.R.string.cancel) { dialog, which ->
+                        Log.i(tagForLog, "No user selected.")
+                        dialog.dismiss()
+                        failure()
+                    }
+                    .show()
+            }
+        }
+    }
 
     data class GetWithUvOperation(
         val token: ByteArray,
         val success: (credentials: List<CredentialManagement.CredentialData>) -> Unit,
         override val failure: (Throwable) -> Unit,
-    ) : Operation(failure), Pinless
+    ) : Operation(failure), Pinless {
+        override operator fun invoke(device: YubiKeyDevice, pin: String?) {
+
+            val connection = device.openConnection(SmartCardConnection::class.java)
+            try {
+                val session = Ctap2Session(connection)
+                val management = CredentialManagement(
+                    session,
+                    PinUvAuthProtocolV2(),
+                    token
+                )
+
+                val credentials = management.enumerateRps().flatMap { rp ->
+                    management.enumerateCredentials(
+                        rp.rpIdHash
+                    )
+                }
+
+                success(credentials)
+            } catch (th: Throwable) {
+                failure(th)
+            } finally {
+                connection.close()
+            }
+        }
+    }
 }
 
 private data class LastPin(
@@ -292,6 +534,7 @@ class CredentialContainer(
 
         lastOperation =
             GetOperation(
+                activity = activity,
                 options = options,
                 success = {
                     stopDiscoveries()
@@ -311,7 +554,7 @@ class CredentialContainer(
     ) {
         requestPin { providedPin ->
             if (providedPin != null) {
-                routeToCorrectMethodWithPin(operation, device, providedPin)
+                operation(device, providedPin)
             } else {
                 operation.failure(
                     UserNotAuthenticatedException(
@@ -322,325 +565,13 @@ class CredentialContainer(
         }
     }
 
-    private fun routeToCorrectMethodWithPin(
-        operation: Operation,
-        device: YubiKeyDevice,
-        pin: String?,
-    ) {
-        try {
-            when (operation) {
-                is CreateOperation ->
-                    createWithDevice(
-                        device,
-                        operation,
-                        pin,
-                    )
-
-                is GetOperation ->
-                    getWithDevice(
-                        device,
-                        operation,
-                        pin,
-                    )
-
-                is GetInfoOperation ->
-                    getInfoWithDevice(
-                        device,
-                        operation
-                    )
-
-                is GetUvTokenOperation ->
-                    getUvTokenWithDevice(
-                        device,
-                        operation,
-                        pin!!
-                    )
-
-                is GetWithUvOperation ->
-                    getWithUvAndDevice(
-                        device,
-                        operation,
-                    )
-            }
-        } catch (e: Throwable) {
-            Log.e(tagForLog, "Something went wrong.", e)
-            operation.failure(e)
-        }
-    }
-
     private fun deviceConnected(device: YubiKeyDevice) {
         lastOperation?.let { operation ->
             if (operation is Pinless) {
-                routeToCorrectMethodWithPin(operation, device, null)
+                operation(device, null)
             } else {
                 askForPin(operation, device)
             }
-        }
-    }
-
-    private fun createWithDevice(
-        device: YubiKeyDevice,
-        operation: CreateOperation,
-        pin: String?,
-    ) {
-        val connection = device.openConnection(SmartCardConnection::class.java)
-        createWithConnection(
-            connection,
-            operation,
-            pin,
-        )
-    }
-
-    private fun createWithConnection(
-        connection: YubiKeyConnection,
-        operation: CreateOperation,
-        pin: String?,
-    ) {
-        val client = WebAuthnClient.create(connection, listOf(), null)
-        val kitOptions = operation.options
-        val domain = kitOptions.rp.id ?: ""
-
-        val clientJson: ByteArray =
-            getClientOptions(
-                type = "webauthn.create",
-                origin = domain,
-                challenge =
-                    encodeToString(
-                        kitOptions.challenge,
-                        NO_PADDING or NO_WRAP or URL_SAFE,
-                    ),
-            )
-
-        val enterprise = null
-        val state = null
-
-        try {
-            val result: PublicKeyCredential =
-                client.makeCredential(
-                    ClientDataProvider.fromClientDataJson(clientJson),
-                    kitOptions,
-                    domain,
-                    pin?.toCharArray(),
-                    enterprise,
-                    state,
-                )
-            client.close()
-
-            Log.i(tagForLog, "Done, created $result.")
-            operation.success(result)
-        } catch (ctap: CtapException) {
-            Log.e(tagForLog, "Protocol exception: '${ctap.ctapError.toHumanReadable()}'.", ctap)
-            operation.failure(ctap)
-        } catch (th: Throwable) {
-            Log.e(tagForLog, "Unexpected error: '${th.message}'.", th)
-            operation.failure(th)
-        } finally {
-            lastOperation = null
-            connection.close()
-        }
-    }
-
-    private fun getWithDevice(
-        device: YubiKeyDevice,
-        operation: GetOperation,
-        pin: String?,
-    ) {
-        val connection = device.openConnection(SmartCardConnection::class.java)
-        getWithSession(
-            connection,
-            operation,
-            pin,
-        )
-    }
-
-    private fun getWithUvAndDevice(
-        device: YubiKeyDevice,
-        operation: GetWithUvOperation,
-    ) {
-        val connection = device.openConnection(SmartCardConnection::class.java)
-        try {
-            val session = Ctap2Session(connection)
-            val management = CredentialManagement(
-                session,
-                PinUvAuthProtocolV2(),
-                operation.token
-            )
-
-            val credentials = management.enumerateRps().flatMap { rp ->
-                management.enumerateCredentials(
-                    rp.rpIdHash
-                )
-            }
-
-            operation.success(credentials)
-        } catch (th: Throwable) {
-            operation.failure(th)
-        } finally {
-            connection.close()
-        }
-    }
-
-    private fun getInfoWithDevice(
-        device: YubiKeyDevice,
-        operation: GetInfoOperation,
-    ) {
-        val connection = device.openConnection(SmartCardConnection::class.java)
-        try {
-            val session = Ctap2Session(connection)
-            val sessionInfo = session.info
-
-            val management = ManagementSession(connection)
-            val deviceInfo = management.deviceInfo
-
-            operation.success(
-                GetInfoOperation.Information(
-                    device = deviceInfo.toDeviceInformation(device),
-                    session = sessionInfo.toSessionInformation(),
-                )
-            )
-        } catch (th: Throwable) {
-            operation.failure(th)
-        } finally {
-            connection.close()
-        }
-    }
-
-    private fun getUvTokenWithDevice(
-        device: YubiKeyDevice,
-        operation: GetUvTokenOperation,
-        pin: String,
-    ) {
-        val connection = device.openConnection(SmartCardConnection::class.java)
-        try {
-            val session = Ctap2Session(connection)
-            val clientPin = ClientPin(session, PinUvAuthProtocolV2())
-            val token = clientPin.getPinToken(
-                pin.toCharArray(),
-                ClientPin.PIN_PERMISSION_PCMR,
-                null
-            )
-
-            val management = ManagementSession(connection)
-            val serialNumber = management.deviceInfo.serialNumber
-
-            // print blinded token as debug message. Remember: Never print tokens in production.
-            Log.d(tagForLog, "Token for device $serialNumber created: ${token.size * "•"}.")
-            operation.success(serialNumber ?: -1, token)
-        } catch (th: Throwable) {
-            Log.e(tagForLog, "Couldn't create a session.", th)
-            operation.failure(th)
-        } finally {
-            connection.close()
-        }
-    }
-
-    private fun getWithSession(
-        connection: YubiKeyConnection,
-        operation: GetOperation,
-        pin: String?,
-    ) {
-        val client = WebAuthnClient.create(connection, listOf(), null)
-
-        val kitOptions = operation.options
-        val domain = kitOptions.rpId ?: ""
-        val clientDataJson =
-            getClientOptions(
-                type = "webauthn.get",
-                origin = domain,
-                challenge =
-                    encodeToString(
-                        kitOptions.challenge,
-                        NO_PADDING or NO_WRAP or URL_SAFE,
-                    ),
-            )
-        val enterprise = null
-        try {
-            val result =
-                client.getAssertion(
-                    ClientDataProvider.fromClientDataJson(clientDataJson),
-                    kitOptions,
-                    domain,
-                    pin?.toCharArray(),
-                    enterprise,
-                )
-
-            client.close()
-
-            Log.i(tagForLog, "Done, got $result.")
-            operation.success(result)
-        } catch (ctap: CtapException) {
-            Log.e(tagForLog, "Protocol exception: '${ctap.ctapError.toHumanReadable()}'.", ctap)
-            operation.failure(ctap)
-        } catch (multiple: MultipleAssertionsAvailable) {
-            Log.i(tagForLog, "Found several assertions. User selection needed.")
-            requestSelection(multiple, kitOptions, operation)
-        } catch (th: Throwable) {
-            Log.e(tagForLog, "Unexpected error: '${th.message}'.", th)
-            operation.failure(th)
-        } finally {
-            lastOperation = null
-            connection.close()
-        }
-    }
-
-    private fun requestSelection(
-        multiple: MultipleAssertionsAvailable,
-        kitOptions: PublicKeyCredentialRequestOptions,
-        operation: GetOperation,
-    ) {
-        askForCredentialSelection(
-            multiple,
-            success = { credential ->
-                get(
-                    PublicKeyCredentialRequestOptions(
-                        kitOptions.challenge,
-                        kitOptions.timeout,
-                        kitOptions.rpId,
-                        mutableListOf(
-                            PublicKeyCredentialDescriptor(
-                                "public-key",
-                                credential.rawId,
-                                null,
-                            ),
-                        ),
-                        kitOptions.userVerification,
-                        kitOptions.extensions
-                    ),
-                    operation.success,
-                    operation.failure,
-                )
-            },
-            failure = {
-                operation.failure(Throwable("Credential not selected."))
-            },
-        )
-    }
-
-    private fun askForCredentialSelection(
-        available: MultipleAssertionsAvailable,
-        success: (PublicKeyCredential) -> Unit,
-        failure: () -> Unit,
-    ) {
-        Dispatchers.Main.dispatch(EmptyCoroutineContext) {
-            val items = available.users.map { it.displayName }.toTypedArray()
-            val listener =
-                DialogInterface.OnClickListener { dialog, which ->
-                    val credential = available.select(which)
-                    Log.i(tagForLog, "credential selected: $credential")
-                    dialog?.dismiss()
-
-                    success(credential)
-                }
-
-            AlertDialog.Builder(activity)
-                .setTitle("select credential")
-                .setItems(items, listener)
-                .setNegativeButton(android.R.string.cancel) { dialog, which ->
-                    Log.i(tagForLog, "No user selected.")
-                    dialog.dismiss()
-                    failure()
-                }
-                .show()
         }
     }
 

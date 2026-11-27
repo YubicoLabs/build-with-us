@@ -1,31 +1,17 @@
 package com.yubico.quickstart.track.info
 
-import android.app.Activity
-import android.app.Application
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.yubico.quickstart.helpers.CredentialContainer
 import com.yubico.quickstart.helpers.Operation
 import com.yubico.quickstart.track.TrackViewModel
-import com.yubico.yubikit.fido.android.ui.FidoClient
-import com.yubico.yubikit.fido.ctap.Ctap2Session
 import kotlinx.coroutines.launch
 import com.yubico.quickstart.logging.YOLOLogger as Log
 
-/// DON'T LOOK BEHIND THIS CURTAIN
-private val Ctap2Session.InfoData.firmwareVersion: Int?
-    get() = toString()
-        .split(",")
-        .firstOrNull { "firmwareVersion=" in it }
-        ?.split("=")
-        ?.last()
-        ?.toIntOrNull()
-
-
 class InfoTrackViewModel(
-    application: Application
-) : TrackViewModel(application) {
+    val container: CredentialContainer,
+) : TrackViewModel() {
 
     sealed class State {
         data class InformationRequested(
@@ -43,11 +29,11 @@ class InfoTrackViewModel(
 
     val state: MutableState<State> = mutableStateOf(State.InProgress)
 
-    override suspend fun execute(client: FidoClient, activity: Activity) {
+    override suspend fun execute() {
         viewModelScope.launch {
             clearLogs()
             state.value = State.InProgress
-            CredentialContainer(activity).getInfo { info ->
+            container.getInfo { info ->
                 state.value = State.InformationRequested(
                     information = info,
                 )

@@ -51,6 +51,7 @@ dependencies {
     implementation(libs.yubikit.android)
     implementation(libs.yubikit.management)
     implementation(libs.yubikit.fido.android.ui)
+    implementation(libs.yubikit.piv)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

@@ -1,22 +1,20 @@
 package com.yubico.quickstart.track.ppuat
 
-import android.app.Activity
-import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
 import com.yubico.quickstart.helpers.CredentialContainer
 import com.yubico.quickstart.helpers.DOMAIN
 import com.yubico.quickstart.helpers.SecureStorage
 import com.yubico.quickstart.track.TrackViewModel
-import com.yubico.yubikit.fido.android.ui.FidoClient
 import kotlinx.coroutines.launch
 import com.yubico.quickstart.logging.YOLOLogger as Log
 
 class PpuatTrackViewModel(
-    application: Application
-) : TrackViewModel(application) {
+    val context: Context,
+    val container: CredentialContainer,
+) : TrackViewModel() {
 
     sealed class State {
         data class Error(
@@ -43,18 +41,14 @@ class PpuatTrackViewModel(
     }
 
     val state: MutableState<State> = mutableStateOf(State.WaitingForApp)
-
-    private var container: CredentialContainer? = null
-
     private val secureStorage: SecureStorage = SecureStorage()
 
-    override suspend fun execute(client: FidoClient, activity: Activity) {
+    override suspend fun execute() {
         viewModelScope.launch {
             clearLogs()
             state.value = State.WaitingForApp
 
-            container = CredentialContainer(activity)
-            container?.getInfo(
+            container.getInfo(
                 successCallback = { info ->
                     val serialNumber = info.device.serialNumber
 
@@ -160,7 +154,7 @@ class PpuatTrackViewModel(
         plain: ByteArray
     ) = try {
         secureStorage.store(
-            application,
+            context,
             serialnumber.toHexString(),
             plain
         )
@@ -172,7 +166,7 @@ class PpuatTrackViewModel(
         serialNumber: Int
     ): ByteArray? = try {
         secureStorage.retrieve(
-            application,
+            context,
             serialNumber.toHexString()
         )
     } catch (th: Throwable) {
@@ -184,7 +178,7 @@ class PpuatTrackViewModel(
         serialNumber: Int
     ) = try {
         secureStorage.store(
-            application,
+            context,
             serialNumber.toHexString(),
             byteArrayOf()
         )
