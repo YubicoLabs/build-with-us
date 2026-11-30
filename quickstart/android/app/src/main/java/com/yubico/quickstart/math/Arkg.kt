@@ -1,12 +1,12 @@
 package com.yubico.quickstart.math
 
-import com.yubico.quickstart.helpers.DerivedPublicKey
-import com.yubico.quickstart.helpers.SignExtensionName
-import com.yubico.quickstart.helpers.SigningResponse
+import com.yubico.quickstart.helpers.credential.DerivedPublicKey
+import com.yubico.quickstart.helpers.credential.SignExtensionName
+import com.yubico.quickstart.helpers.credential.SigningResponse
 import com.yubico.quickstart.helpers.encode64
-import com.yubico.quickstart.helpers.extractCredentialId
-import com.yubico.quickstart.helpers.extractKeyHandle
-import com.yubico.quickstart.helpers.extractSigningResponse
+import com.yubico.quickstart.helpers.credential.extractCredentialId
+import com.yubico.quickstart.helpers.credential.extractKeyHandle
+import com.yubico.quickstart.helpers.credential.extractSigningResponse
 import com.yubico.quickstart.helpers.sha256
 import com.yubico.yubikit.fido.Cbor
 import org.bouncycastle.asn1.ASN1InputStream

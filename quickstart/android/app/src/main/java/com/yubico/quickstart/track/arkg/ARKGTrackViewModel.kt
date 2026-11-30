@@ -1,15 +1,12 @@
 package com.yubico.quickstart.track.arkg
 
-import android.app.Activity
-import android.app.Application
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
-import com.yubico.quickstart.helpers.CredentialContainer
 import com.yubico.quickstart.helpers.DOMAIN
 import com.yubico.quickstart.helpers.DOMAIN_NAME
-import com.yubico.quickstart.helpers.DerivedPublicKey
-import com.yubico.quickstart.helpers.extractSignature
+import com.yubico.quickstart.helpers.credential.DerivedPublicKey
+import com.yubico.quickstart.helpers.credential.extractSignature
 import com.yubico.quickstart.helpers.sha256
 import com.yubico.quickstart.math.Arkg.verifySignature
 import com.yubico.quickstart.math.createSignCredentialCreateOption

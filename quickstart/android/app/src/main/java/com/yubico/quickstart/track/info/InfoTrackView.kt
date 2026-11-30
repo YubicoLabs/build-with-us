@@ -5,8 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.yubico.quickstart.R
-import com.yubico.quickstart.helpers.Operation
-import com.yubico.quickstart.helpers.Operation.GetInfoOperation
+import com.yubico.quickstart.helpers.credential.operation.GetInfoOperation
 import com.yubico.quickstart.track.InProgressView
 import com.yubico.quickstart.track.ApplicationInformationView
 import com.yubico.quickstart.track.UserInformationView
@@ -41,7 +40,7 @@ fun InfoTrackView(
     }
 }
 
-private fun Operation.GetInfoOperation.Information.toMap(): Map<String, Map<String, Any?>> = mapOf(
+private fun GetInfoOperation.Information.toMap(): Map<String, Map<String, Any?>> = mapOf(
     "Device" to device.mapOf(),
     "Session" to session.mapOf()
 )

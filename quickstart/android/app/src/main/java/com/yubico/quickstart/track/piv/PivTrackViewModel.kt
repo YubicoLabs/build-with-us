@@ -3,8 +3,8 @@ package com.yubico.quickstart.track.piv
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
-import com.yubico.quickstart.helpers.CredentialContainer
-import com.yubico.quickstart.helpers.Operation
+import com.yubico.quickstart.helpers.credential.CredentialContainer
+import com.yubico.quickstart.helpers.credential.operation.GetPivInfoOperation
 import com.yubico.quickstart.track.TrackViewModel
 import kotlinx.coroutines.launch
 import com.yubico.quickstart.logging.YOLOLogger as Log
@@ -25,7 +25,7 @@ class PivTrackViewModel(
         object InProgress : State()
 
         data class InformationReceived(
-            val information: Operation.GetPivInfoOperation.Information
+            val information: GetPivInfoOperation.Information
         ) : State()
     }
 

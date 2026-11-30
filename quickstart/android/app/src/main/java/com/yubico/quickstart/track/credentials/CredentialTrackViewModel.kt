@@ -3,11 +3,11 @@ package com.yubico.quickstart.track.credentials
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
-import com.yubico.quickstart.helpers.CredentialContainer
+import com.yubico.quickstart.helpers.credential.CredentialContainer
 import com.yubico.quickstart.helpers.DOMAIN
 import com.yubico.quickstart.helpers.DOMAIN_NAME
 import com.yubico.quickstart.helpers.encode64
-import com.yubico.quickstart.helpers.extractCredentialId
+import com.yubico.quickstart.helpers.credential.extractCredentialId
 import com.yubico.quickstart.helpers.findAlgorithm
 import com.yubico.quickstart.track.TrackViewModel
 import com.yubico.yubikit.fido.android.ui.FidoClient

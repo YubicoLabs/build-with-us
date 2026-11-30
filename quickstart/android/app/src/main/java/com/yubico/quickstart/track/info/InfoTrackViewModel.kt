@@ -3,8 +3,8 @@ package com.yubico.quickstart.track.info
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
-import com.yubico.quickstart.helpers.CredentialContainer
-import com.yubico.quickstart.helpers.Operation
+import com.yubico.quickstart.helpers.credential.CredentialContainer
+import com.yubico.quickstart.helpers.credential.operation.GetInfoOperation
 import com.yubico.quickstart.track.TrackViewModel
 import kotlinx.coroutines.launch
 import com.yubico.quickstart.logging.YOLOLogger as Log
@@ -15,7 +15,7 @@ class InfoTrackViewModel(
 
     sealed class State {
         data class InformationRequested(
-            val information: Operation.GetInfoOperation.Information
+            val information: GetInfoOperation.Information
         ) : State()
 
         data class Error(

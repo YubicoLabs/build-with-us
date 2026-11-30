@@ -45,7 +45,7 @@ fun InProgressView(
     )
 
     Box(
-        modifier = Modifier.Companion
+        modifier = Modifier
             .padding(48.dp)
             .fillMaxWidth(),
         contentAlignment = Alignment.Center,

@@ -11,7 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
-import com.yubico.quickstart.helpers.CredentialContainer
+import com.yubico.quickstart.helpers.credential.CredentialContainer
 import com.yubico.quickstart.track.arkg.ARKGTrackViewModel
 import com.yubico.quickstart.track.credentials.CredentialTrackViewModel
 import com.yubico.quickstart.track.info.InfoTrackViewModel

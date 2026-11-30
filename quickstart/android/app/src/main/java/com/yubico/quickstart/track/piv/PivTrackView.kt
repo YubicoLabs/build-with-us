@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.yubico.quickstart.R
-import com.yubico.quickstart.helpers.Operation
+import com.yubico.quickstart.helpers.credential.operation.GetPivInfoOperation
 import com.yubico.quickstart.track.ApplicationInformationView
 import com.yubico.quickstart.track.InProgressView
 import com.yubico.quickstart.track.UserInformationView
@@ -55,7 +55,7 @@ fun PivTrackView(
     }
 }
 
-private fun Operation.GetPivInfoOperation.Information.toMap(): Map<String, Map<String, Any?>> = mapOf(
+private fun GetPivInfoOperation.Information.toMap(): Map<String, Map<String, Any?>> = mapOf(
     "PIV" to mapOf(
         "version" to version,
         "versionOverride" to versionOverride,
