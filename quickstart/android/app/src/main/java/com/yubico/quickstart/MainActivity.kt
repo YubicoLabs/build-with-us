@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -55,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yubico.quickstart.logging.YOLOLogger
 import com.yubico.quickstart.track.UserInformationView
 import com.yubico.quickstart.track.arkg.ARKGTrackView
@@ -123,9 +123,9 @@ class MainActivity : ComponentActivity() {
                                     trackNumber = 1337
                                 }
                             ) {
-                                Icon(
-                                    painter = painterResource(android.R.drawable.ic_menu_agenda),
-                                    contentDescription = null
+                                Text(
+                                    fontSize = 34.sp,
+                                    text = "🗒️"
                                 )
                             }
                         }
