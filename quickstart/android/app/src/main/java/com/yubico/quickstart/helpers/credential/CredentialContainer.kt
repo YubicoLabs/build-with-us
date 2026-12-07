@@ -7,6 +7,8 @@ import android.security.keystore.UserNotAuthenticatedException
 import android.text.InputType
 import android.widget.EditText
 import com.yubico.quickstart.helpers.credential.operation.CreateOperation
+import com.yubico.quickstart.helpers.credential.operation.DeletePivKeyOperation
+import com.yubico.quickstart.helpers.credential.operation.GeneratePivKeyOperation
 import com.yubico.quickstart.helpers.credential.operation.GetInfoOperation
 import com.yubico.quickstart.helpers.credential.operation.GetOperation
 import com.yubico.quickstart.helpers.credential.operation.GetPivInfoOperation
@@ -126,7 +128,7 @@ class CredentialContainer(
             )
     }
 
-    fun getPiv(
+    fun getPivInformation(
         failureCallback: (Throwable) -> Unit = { Log.e(tagForLog, "NO INFO", it) },
         successCallback: (GetPivInfoOperation.Information) -> Unit,
     ) {
@@ -144,6 +146,48 @@ class CredentialContainer(
                     stopDiscoveries()
                     failureCallback(it)
                 }
+            )
+    }
+
+    fun generatePivKey(
+        failureCallback: (Throwable) -> Unit = { Log.e(tagForLog, "NO INFO", it) },
+        successCallback: (String) -> Unit,
+    ) {
+        Log.i(tagForLog, "yubico gen piv called.")
+        startDiscoveries()
+
+        lastOperation =
+            GeneratePivKeyOperation(
+                success = {
+                    stopDiscoveries()
+                    successCallback(it)
+                },
+                failure = {
+                    lastPinUsed = null
+                    stopDiscoveries()
+                    failureCallback(it)
+                }
+            )
+    }
+
+    fun deletePivKey(
+        failureCallback: (Throwable) -> Unit = { Log.e(tagForLog, "NO KEY", it) },
+        successCallback: () -> Unit,
+    ) {
+        Log.i(tagForLog, "yubico del piv called.")
+        startDiscoveries()
+
+        lastOperation =
+            DeletePivKeyOperation(
+                success = {
+                    stopDiscoveries()
+                    successCallback()
+                },
+                failure = {
+                    lastPinUsed = null
+                    stopDiscoveries()
+                    failureCallback(it)
+                },
             )
     }
 

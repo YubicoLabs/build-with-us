@@ -22,6 +22,10 @@ class PivTrackViewModel(
 
         object Select : State()
 
+        data class KeyGenerated(
+            val data: String
+        ) : State()
+
         object InProgress : State()
 
         data class InformationReceived(
@@ -32,6 +36,8 @@ class PivTrackViewModel(
     val state: MutableState<State> = mutableStateOf(State.Select)
 
     override suspend fun execute() {
+        Log.logs.clear()
+
         viewModelScope.launch {
             clearLogs()
             goHome()
@@ -46,7 +52,7 @@ class PivTrackViewModel(
         viewModelScope.launch {
             state.value = State.InProgress
 
-            container.getPiv(
+            container.getPivInformation(
                 successCallback = { piv ->
                     // something piv
                     Log.d("PIV", "piv: $piv")
@@ -60,6 +66,43 @@ class PivTrackViewModel(
                         "No Piv", th.toString(), Log.logs
                     )
                 },
+            )
+        }
+    }
+
+    fun generateKey() {
+        viewModelScope.launch {
+            state.value = State.InProgress
+
+            container.generatePivKey(
+                successCallback = { piv ->
+                    // something piv
+                    Log.d("PIV", "piv: $piv")
+
+                    state.value = State.KeyGenerated(
+                        piv
+                    )
+                },
+                failureCallback = { th ->
+                    state.value = State.Error(
+                        "No Piv Key Generated", th.toString(), Log.logs
+                    )
+                },
+            )
+        }
+    }
+
+    fun deleteKey() {
+        viewModelScope.launch {
+            state.value = State.InProgress
+
+            container.deletePivKey(
+                failureCallback = {
+                    state.value = State.Error("NO DEL", "${it.message}", Log.logs)
+                },
+                successCallback = {
+                    state.value = State.Error("DONE", "", emptyList())
+                }
             )
         }
     }

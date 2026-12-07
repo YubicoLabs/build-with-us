@@ -31,4 +31,7 @@
     <string name="track_piv_select_title">PIV Selection</string>
     <string name="track_piv_select_message">Please select from the following options:</string>
     <string name="track_piv_select_information_option">Show Information</string>
+    <string name="track_piv_select_generate_option">Generate Key Pair</string>
+    <string name="track_piv_select_delete_option">Delete Key Pair</string>
+    <string name="track_piv_key_generated_title">Key Generated\n</string>
 </resources>
