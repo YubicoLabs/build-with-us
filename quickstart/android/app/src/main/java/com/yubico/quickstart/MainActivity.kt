@@ -252,7 +252,7 @@ fun SelectTrackView(
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp, vertical = 8.dp)
                     .size(150.dp),
-                painter = painterResource(R.mipmap.ic_launcher_foreground_trim),
+                painter = painterResource(R.mipmap.ic_launcher_foreground),
                 contentDescription = null
             )
         }
