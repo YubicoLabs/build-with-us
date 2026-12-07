@@ -4,6 +4,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.yubico.quickstart.helpers.credential.CredentialContainer
+import com.yubico.quickstart.helpers.credential.operation.DeletePivKeyOperation
+import com.yubico.quickstart.helpers.credential.operation.GeneratePivKeyOperation
 import com.yubico.quickstart.helpers.credential.operation.GetPivInfoOperation
 import com.yubico.quickstart.track.TrackViewModel
 import kotlinx.coroutines.launch
@@ -52,20 +54,21 @@ class PivTrackViewModel(
         viewModelScope.launch {
             state.value = State.InProgress
 
-            container.getPivInformation(
-                successCallback = { piv ->
-                    // something piv
-                    Log.d("PIV", "piv: $piv")
+            container.findYubiKeyAndDo(
+                GetPivInfoOperation(
+                    success = { piv ->
+                        Log.d("PIV", "piv: $piv")
 
-                    state.value = State.InformationReceived(
-                        piv
-                    )
-                },
-                failureCallback = { th ->
-                    state.value = State.Error(
-                        "No Piv", th.toString(), Log.logs
-                    )
-                },
+                        state.value = State.InformationReceived(
+                            piv
+                        )
+                    },
+                    failure = { th ->
+                        state.value = State.Error(
+                            "No Piv", th.toString(), Log.logs
+                        )
+                    },
+                )
             )
         }
     }
@@ -74,20 +77,21 @@ class PivTrackViewModel(
         viewModelScope.launch {
             state.value = State.InProgress
 
-            container.generatePivKey(
-                successCallback = { piv ->
-                    // something piv
-                    Log.d("PIV", "piv: $piv")
+            container.findYubiKeyAndDo(
+                GeneratePivKeyOperation(
+                    success = { piv ->
+                        Log.d("PIV", "piv: $piv")
 
-                    state.value = State.KeyGenerated(
-                        piv
-                    )
-                },
-                failureCallback = { th ->
-                    state.value = State.Error(
-                        "No Piv Key Generated", th.toString(), Log.logs
-                    )
-                },
+                        state.value = State.KeyGenerated(
+                            piv
+                        )
+                    },
+                    failure = { th ->
+                        state.value = State.Error(
+                            "No Piv Key Generated", th.toString(), Log.logs
+                        )
+                    },
+                )
             )
         }
     }
@@ -96,13 +100,15 @@ class PivTrackViewModel(
         viewModelScope.launch {
             state.value = State.InProgress
 
-            container.deletePivKey(
-                failureCallback = {
-                    state.value = State.Error("NO DEL", "${it.message}", Log.logs)
-                },
-                successCallback = {
-                    state.value = State.Error("DONE", "", emptyList())
-                }
+            container.findYubiKeyAndDo(
+                DeletePivKeyOperation(
+                    success = {
+                        state.value = State.Error("DONE", "", emptyList())
+                    },
+                    failure = {
+                        state.value = State.Error("NO DEL", "${it.message}", Log.logs)
+                    }
+                )
             )
         }
     }

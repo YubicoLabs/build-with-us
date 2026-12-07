@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
-import com.yubico.quickstart.helpers.credential.CredentialContainer
 import com.yubico.quickstart.helpers.DOMAIN
 import com.yubico.quickstart.helpers.SecureStorage
+import com.yubico.quickstart.helpers.credential.CredentialContainer
+import com.yubico.quickstart.helpers.credential.operation.GetInfoOperation
+import com.yubico.quickstart.helpers.credential.operation.GetUvTokenOperation
+import com.yubico.quickstart.helpers.credential.operation.GetWithUvOperation
 import com.yubico.quickstart.track.TrackViewModel
 import kotlinx.coroutines.launch
 import com.yubico.quickstart.logging.YOLOLogger as Log
@@ -48,25 +51,27 @@ class PpuatTrackViewModel(
             clearLogs()
             state.value = State.WaitingForApp
 
-            container.getInfo(
-                successCallback = { info ->
-                    val serialNumber = info.device.serialNumber
+            container.findYubiKeyAndDo(
+                GetInfoOperation(
+                    success = { info ->
+                        val serialNumber = info.device.serialNumber
 
-                    val storedToken = checkStorageForToken(
-                        serialNumber
-                    )
-                    state.value = if (storedToken != null && storedToken.isNotEmpty()) {
-                        State.TokenPresent(
-                            serialNumber,
-                            storedToken
+                        val storedToken = checkStorageForToken(
+                            serialNumber
                         )
-                    } else {
-                        State.NoTokenPresent
+                        state.value = if (storedToken != null && storedToken.isNotEmpty()) {
+                            State.TokenPresent(
+                                serialNumber,
+                                storedToken
+                            )
+                        } else {
+                            State.NoTokenPresent
+                        }
+                    },
+                    failure = {
+                        state.value = State.NoTokenPresent
                     }
-                },
-                failureCallback = {
-                    state.value = State.NoTokenPresent
-                }
+                )
             )
         }
     }
@@ -75,23 +80,25 @@ class PpuatTrackViewModel(
         viewModelScope.launch {
             state.value = State.WaitingForUser
 
-            container?.getPpuatToken(
-                rpId = DOMAIN,
-                failureCallback = { th ->
-                    state.value = State.Error(
-                        "Error",
-                        "Couldn't get session.\nReason: $th",
-                        Log.logs
-                    )
-                },
-                successCallback = { serialNumber, token ->
-                    storeToken(serialNumber, token)
+            container.findYubiKeyAndDo(
+                GetUvTokenOperation(
+                    rpId = DOMAIN,
+                    failure = { th ->
+                        state.value = State.Error(
+                            "Error",
+                            "Couldn't get session.\nReason: $th",
+                            Log.logs
+                        )
+                    },
+                    success = { serialNumber, token ->
+                        storeToken(serialNumber, token)
 
-                    state.value = State.TokenPresent(
-                        serialNumber,
-                        token
-                    )
-                },
+                        state.value = State.TokenPresent(
+                            serialNumber,
+                            token
+                        )
+                    },
+                )
             )
         }
     }
@@ -102,49 +109,53 @@ class PpuatTrackViewModel(
         viewModelScope.launch {
             state.value = State.WaitingForUser
 
-            container?.getCredentialsWithUvToken(
-                token,
-                successCallback = { credentials ->
-                    try {
-                        state.value = State.ListCredentialsWithToken(
-                            token = token,
-                            credentials = credentials.map {
-                                """
+            container.findYubiKeyAndDo(
+                GetWithUvOperation(
+                    token,
+                    success = { credentials ->
+                        try {
+                            state.value = State.ListCredentialsWithToken(
+                                token = token,
+                                credentials = credentials.map {
+                                    """
                                 ${it.user.getOrDefault("name", null) ?: "{No Name}"}
                                 ${(it.credentialId["id"] as? ByteArray)?.toHexString() ?: "{No Id}"}
                             """.trimIndent()
-                            }
-                        )
-                    } catch (th: Throwable) {
+                                }
+                            )
+                        } catch (th: Throwable) {
+                            state.value = State.Error(
+                                "Credential listing failed",
+                                "Failed to list credentials using the token.\n\nReason: ${th.message ?: th}",
+                                Log.logs
+                            )
+                        }
+                    },
+                    failure = {
                         state.value = State.Error(
-                            "Credential listing failed",
-                            "Failed to list credentials using the token.\n\nReason: ${th.message ?: th}",
+                            "No UV token credentials",
+                            "Caught this exception:\n\n$it",
                             Log.logs
                         )
                     }
-                },
-                failureCallback = {
-                    state.value = State.Error(
-                        "No UV token credentials",
-                        "Caught this exception:\n\n$it",
-                        Log.logs
-                    )
-                }
+                )
             )
         }
     }
 
     fun deleteToken() {
         viewModelScope.launch {
-            container?.getInfo(
-                successCallback = { infoData ->
-                    deleteStorageInToken(
-                        infoData.device.serialNumber
-                    )
+            container.findYubiKeyAndDo(
+                GetInfoOperation(
+                    success = { infoData ->
+                        deleteStorageInToken(
+                            infoData.device.serialNumber
+                        )
 
-                    state.value = State.NoTokenPresent
-                },
-                failureCallback = {},
+                        state.value = State.NoTokenPresent
+                    },
+                    failure = {},
+                )
             )
         }
     }

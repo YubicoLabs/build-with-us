@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.yubico.quickstart.helpers.credential.CredentialContainer
 import com.yubico.quickstart.helpers.credential.operation.GetInfoOperation
+import com.yubico.quickstart.helpers.tagForLog
 import com.yubico.quickstart.track.TrackViewModel
 import kotlinx.coroutines.launch
 import com.yubico.quickstart.logging.YOLOLogger as Log
@@ -33,11 +34,18 @@ class InfoTrackViewModel(
         viewModelScope.launch {
             clearLogs()
             state.value = State.InProgress
-            container.getInfo { info ->
-                state.value = State.InformationRequested(
-                    information = info,
+            container.findYubiKeyAndDo(
+                GetInfoOperation(
+                    success = { info ->
+                        state.value = State.InformationRequested(
+                            information = info,
+                        )
+                    },
+                    failure = {
+                        Log.e(tagForLog, "NO INFO", it)
+                    }
                 )
-            }
+            )
         }
     }
 
