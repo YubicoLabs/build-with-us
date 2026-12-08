@@ -30,7 +30,7 @@ fun ARKGTrackView(
             message = typedState.message,
             informationItems = typedState.logs,
             onInformationSelected = { onCopyToClipBoard(typedState.logs[it]) },
-            onCopyToClipBoard = onCopyToClipBoard,
+            onDismissed = { onCopyToClipBoard(typedState.logs.joinToString("\n")) },
             onFinished = onFinished,
         )
 

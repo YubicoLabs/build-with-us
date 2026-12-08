@@ -17,13 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.yubico.quickstart.ui.YubicoGreen
 
 
 @Composable
@@ -32,9 +29,9 @@ fun UserInformationView(
     message: String,
     informationItems: List<String> = listOf(),
     confirmationButtonTitle: String = stringResource(android.R.string.cancel),
-    copyToClipBoardButtonTitle: String = "📋",
+    dismissButtonTitle: String = "📋",
     onInformationSelected: ((index: Int) -> Unit)? = null,
-    onCopyToClipBoard: ((String) -> Unit)? = null,
+    onDismissed: (() -> Unit)? = null,
     onFinished: () -> Unit = {},
     onConfirm: () -> Unit = onFinished,
 ) {
@@ -47,12 +44,12 @@ fun UserInformationView(
         },
         dismissButton = {
             Row {
-                onCopyToClipBoard?.let {
+                onDismissed?.let {
                     Button(
-                        onClick = { it(informationItems.joinToString("\n")) },
+                        onClick = it
                     ) {
                         Text(
-                            text = copyToClipBoardButtonTitle,
+                            text = dismissButtonTitle,
                         )
                     }
                 }

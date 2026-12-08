@@ -199,7 +199,7 @@ class MainActivity : ComponentActivity() {
                                     message = "",
                                     informationItems = logs,
                                     onInformationSelected = { vm.copyToClipBoard(logs[it]) },
-                                    onCopyToClipBoard = vm::copyToClipBoard,
+                                    onDismissed = { vm.copyToClipBoard(logs.joinToString("\n")) },
                                     onConfirm = { trackNumber = null },
                                     confirmationButtonTitle = "Done",
                                     onFinished = { trackNumber = null },

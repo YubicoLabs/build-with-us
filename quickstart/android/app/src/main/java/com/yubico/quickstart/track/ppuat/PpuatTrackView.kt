@@ -41,8 +41,8 @@ fun PpuatTrackView(
                 "${it.name}(@${it.serial})\n${it.token.toHexString().ellipsize(16)}"
             },
             onInformationSelected = { vm.showCredentials(typedState.blobs[it]) },
-            copyToClipBoardButtonTitle = "Delete All Tokens",
-            onCopyToClipBoard = {
+            dismissButtonTitle = "Delete All Tokens",
+            onDismissed = {
                 typedState.blobs.forEach {
                     vm.deleteToken(it.serial)
                 }
@@ -71,7 +71,7 @@ fun PpuatTrackView(
             message = typedState.message,
             informationItems = typedState.logs,
             onInformationSelected = { onCopyToClipBoard(typedState.logs[it]) },
-            onCopyToClipBoard = onCopyToClipBoard,
+            onDismissed = { onCopyToClipBoard(typedState.logs.joinToString("\n")) },
             confirmationButtonTitle = "Ok",
             onFinished = onFinished,
         )
