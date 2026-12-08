@@ -19,28 +19,36 @@ class SecureStorage(
     private val androidKeyStore = "AndroidKeyStore"
     private val transformation = "AES/GCM/NoPadding"
 
+    data class Blob(
+        val name: String,
+        val serial: String,
+        val token: ByteArray,
+    )
+
+
     /**
      * Encrypts the byte array and saves to disk.
-     *
-     *
      */
     fun store(
         context: Context,
-        fileName: String,
-        data: ByteArray
+        serial: String,
+        name: String,
+        token: ByteArray
     ) {
-        val file = File(context.filesDir, fileName)
+        val file = File(context.filesDir, serial)
 
         val cipher = Cipher.getInstance(transformation)
         cipher.init(Cipher.ENCRYPT_MODE, getSecretKey())
 
         val iv = cipher.iv
-        val encryptedData = cipher.doFinal(data)
+        val encryptedToken = cipher.doFinal(token)
 
         FileOutputStream(file).use { outputStream ->
+            outputStream.write(name.length)
+            outputStream.write(name.toByteArray())
             outputStream.write(iv.size)
             outputStream.write(iv)
-            outputStream.write(encryptedData)
+            outputStream.write(encryptedToken)
             outputStream.flush()
         }
     }
@@ -52,14 +60,20 @@ class SecureStorage(
      */
     fun retrieve(
         context: Context,
-        fileName: String,
-    ): ByteArray? {
-        val file = File(context.filesDir, fileName)
+        serial: String,
+    ): Blob? {
+        val file = File(context.filesDir, serial)
 
-        if (!file.exists()) return ByteArray(0)
+        if (!file.exists()) return null
 
         return try {
             FileInputStream(file).use { inputStream ->
+                val nameLength = inputStream.read()
+                if (nameLength <= 0) return null
+
+                val name = ByteArray(nameLength)
+                inputStream.read(name)
+
                 val ivSize = inputStream.read()
                 if (ivSize <= 0) return null
 
@@ -72,10 +86,45 @@ class SecureStorage(
                 val spec = GCMParameterSpec(128, iv)
                 cipher.init(Cipher.DECRYPT_MODE, getSecretKey(), spec)
 
-                cipher.doFinal(encryptedData)
+                val token = cipher.doFinal(encryptedData)
+
+                Blob(
+                    name = String(name),
+                    serial = serial,
+                    token = token
+                )
             }
         } catch (fnf: FileNotFoundException) {
             return null
+        }
+    }
+
+    /**
+     * Reads all tokens.
+     *
+     * @return a list of all tokens stored.
+     */
+    fun retrieveAll(
+        context: Context,
+    ): List<Blob> =
+        context.filesDir.list()?.mapNotNull { fileName ->
+            retrieve(context, fileName)
+        } ?: emptyList()
+
+    /**
+     * Delete the given secure file.
+     *
+     * @param context Android Context to access files
+     * @param fileName the name of the secure file to delete. Does nothing if file doesn't exist
+     */
+    fun delete(
+        context: Context,
+        fileName: String,
+    ) {
+        val file = File(context.filesDir, fileName)
+
+        if (file.exists()) {
+            file.delete()
         }
     }
 

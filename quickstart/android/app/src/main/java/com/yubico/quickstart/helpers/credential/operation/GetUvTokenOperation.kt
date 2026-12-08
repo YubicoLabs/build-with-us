@@ -13,7 +13,7 @@ import com.yubico.yubikit.management.ManagementSession
 
 class GetUvTokenOperation(
     val rpId: String,
-    val success: (serialNumber: Int, token: ByteArray) -> Unit,
+    val success: (serialNumber: Int, name: String, token: ByteArray) -> Unit,
     override val failure: (Throwable) -> Unit,
 ) : Operation(failure) {
     override operator fun invoke(
@@ -39,11 +39,16 @@ class GetUvTokenOperation(
             )
 
             val management = ManagementSession(connection)
-            val serialNumber = management.deviceInfo.serialNumber
+            val serialNumber = management.deviceInfo.serialNumber ?: -1
+            val name = management.deviceInfo.name ?: management.version.toString()
 
             // print blinded token as debug message. Remember: Never print tokens in production.
-            YOLOLogger.d(tagForLog, "Token for device $serialNumber created: ${token.size * "•"}.")
-            success(serialNumber ?: -1, token)
+            YOLOLogger.d(tagForLog, "Token for device '$name'(@$serialNumber) created: ${token.size * "•"}.")
+            success(
+                serialNumber ,
+                name,
+                token
+            )
         } catch (th: Throwable) {
             YOLOLogger.e(tagForLog, "Couldn't create a session.", th)
             failure(th)

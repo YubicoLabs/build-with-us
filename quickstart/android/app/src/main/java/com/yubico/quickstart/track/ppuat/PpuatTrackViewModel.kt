@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.yubico.quickstart.helpers.DOMAIN
 import com.yubico.quickstart.helpers.SecureStorage
 import com.yubico.quickstart.helpers.credential.CredentialContainer
-import com.yubico.quickstart.helpers.credential.operation.GetInfoOperation
 import com.yubico.quickstart.helpers.credential.operation.GetUvTokenOperation
 import com.yubico.quickstart.helpers.credential.operation.GetWithUvOperation
 import com.yubico.quickstart.track.TrackViewModel
@@ -32,12 +31,12 @@ class PpuatTrackViewModel(
 
         object NoTokenPresent : State()
 
-        data class TokenPresent(
-            val serialnumber: Int,
-            val token: ByteArray
+        data class TokenBlobsPresent(
+            val blobs: List<SecureStorage.Blob>
         ) : State()
 
         class ListCredentialsWithToken(
+            val serial: String,
             val token: ByteArray,
             val credentials: List<String>,
         ) : State()
@@ -51,28 +50,18 @@ class PpuatTrackViewModel(
             clearLogs()
             state.value = State.WaitingForApp
 
-            container.findYubiKeyAndDo(
-                GetInfoOperation(
-                    success = { info ->
-                        val serialNumber = info.device.serialNumber
+            reset()
+        }
+    }
 
-                        val storedToken = checkStorageForToken(
-                            serialNumber
-                        )
-                        state.value = if (storedToken != null && storedToken.isNotEmpty()) {
-                            State.TokenPresent(
-                                serialNumber,
-                                storedToken
-                            )
-                        } else {
-                            State.NoTokenPresent
-                        }
-                    },
-                    failure = {
-                        state.value = State.NoTokenPresent
-                    }
-                )
+    private fun reset() {
+        val tokens = secureStorage.retrieveAll(context)
+        state.value = if (tokens.isNotEmpty()) {
+            State.TokenBlobsPresent(
+                tokens
             )
+        } else {
+            State.NoTokenPresent
         }
     }
 
@@ -90,32 +79,35 @@ class PpuatTrackViewModel(
                             Log.logs
                         )
                     },
-                    success = { serialNumber, token ->
-                        storeToken(serialNumber, token)
-
-                        state.value = State.TokenPresent(
-                            serialNumber,
-                            token
+                    success = { serial, name, token ->
+                        secureStorage.store(
+                            context = context,
+                            serial = serial.toHexString(),
+                            name = name,
+                            token = token
                         )
+
+                        reset()
                     },
                 )
             )
         }
     }
 
-    fun showCredentialsWithToken(
-        token: ByteArray
+    fun showCredentials(
+        blob: SecureStorage.Blob
     ) {
         viewModelScope.launch {
             state.value = State.WaitingForUser
 
             container.findYubiKeyAndDo(
                 GetWithUvOperation(
-                    token,
+                    blob.token,
                     success = { credentials ->
                         try {
                             state.value = State.ListCredentialsWithToken(
-                                token = token,
+                                serial = blob.name,
+                                token = blob.token,
                                 credentials = credentials.map {
                                     """
                                 ${it.user.getOrDefault("name", null) ?: "{No Name}"}
@@ -143,58 +135,30 @@ class PpuatTrackViewModel(
         }
     }
 
-    fun deleteToken() {
+    fun deleteToken(serial: String) {
         viewModelScope.launch {
-            container.findYubiKeyAndDo(
-                GetInfoOperation(
-                    success = { infoData ->
-                        deleteStorageInToken(
-                            infoData.device.serialNumber
-                        )
+            state.value = State.WaitingForApp
 
-                        state.value = State.NoTokenPresent
-                    },
-                    failure = {},
+            try {
+                secureStorage.delete(
+                    context,
+                    serial
                 )
-            )
+
+                state.value = State.Error(
+                    "Deleted",
+                    "",
+                    emptyList()
+                )
+            } catch (th: Throwable) {
+                Log.e("DELNO", "Couldn't delete secure file.", th)
+                state.value = State.Error(
+                    "Couldn't delete",
+                    serial,
+                    Log.logs,
+                )
+            }
         }
-    }
-
-    private fun storeToken(
-        serialnumber: Int,
-        plain: ByteArray
-    ) = try {
-        secureStorage.store(
-            context,
-            serialnumber.toHexString(),
-            plain
-        )
-    } catch (th: Throwable) {
-        Log.e("WRITE", "Could not write secure .", th)
-    }
-
-    private fun checkStorageForToken(
-        serialNumber: Int
-    ): ByteArray? = try {
-        secureStorage.retrieve(
-            context,
-            serialNumber.toHexString()
-        )
-    } catch (th: Throwable) {
-        Log.e("CHECK", "Couldn't check secure file.", th)
-        null
-    }
-
-    private fun deleteStorageInToken(
-        serialNumber: Int
-    ) = try {
-        secureStorage.store(
-            context,
-            serialNumber.toHexString(),
-            byteArrayOf()
-        )
-    } catch (th: Throwable) {
-        Log.e("DELNO", "Couldn't delete secure file.", th)
     }
 
     private fun clearLogs() {

@@ -6,14 +6,6 @@ import android.app.AlertDialog
 import android.security.keystore.UserNotAuthenticatedException
 import android.text.InputType
 import android.widget.EditText
-import com.yubico.quickstart.helpers.credential.operation.CreateOperation
-import com.yubico.quickstart.helpers.credential.operation.DeletePivKeyOperation
-import com.yubico.quickstart.helpers.credential.operation.GeneratePivKeyOperation
-import com.yubico.quickstart.helpers.credential.operation.GetInfoOperation
-import com.yubico.quickstart.helpers.credential.operation.GetOperation
-import com.yubico.quickstart.helpers.credential.operation.GetPivInfoOperation
-import com.yubico.quickstart.helpers.credential.operation.GetUvTokenOperation
-import com.yubico.quickstart.helpers.credential.operation.GetWithUvOperation
 import com.yubico.quickstart.helpers.credential.operation.Operation
 import com.yubico.quickstart.helpers.credential.operation.Pinless
 import com.yubico.quickstart.helpers.tagForLog
@@ -25,10 +17,6 @@ import com.yubico.yubikit.android.transport.usb.UsbConfiguration
 import com.yubico.yubikit.android.transport.usb.UsbYubiKeyDevice
 import com.yubico.yubikit.core.YubiKeyDevice
 import com.yubico.yubikit.core.util.Callback
-import com.yubico.yubikit.fido.ctap.CredentialManagement
-import com.yubico.yubikit.fido.webauthn.PublicKeyCredential
-import com.yubico.yubikit.fido.webauthn.PublicKeyCredentialCreationOptions
-import com.yubico.yubikit.fido.webauthn.PublicKeyCredentialRequestOptions
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration.Companion.seconds
@@ -87,6 +75,7 @@ class CredentialContainer(
         operation: Operation
     ) {
         Log.i(tagForLog, "yubico '${operation.javaClass.canonicalName}' implementation called.")
+        stopDiscoveries()
 
         startDiscoveries()
 
@@ -107,6 +96,8 @@ class CredentialContainer(
                     ),
                 )
             }
+
+            stopDiscoveries()
         }
     }
 
@@ -114,6 +105,7 @@ class CredentialContainer(
         lastOperation?.let { operation ->
             if (operation is Pinless) {
                 operation(device, null)
+                stopDiscoveries()
             } else {
                 askForPin(operation, device)
             }

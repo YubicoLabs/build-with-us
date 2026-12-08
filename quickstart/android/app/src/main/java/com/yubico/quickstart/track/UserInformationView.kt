@@ -32,6 +32,7 @@ fun UserInformationView(
     message: String,
     informationItems: List<String> = listOf(),
     confirmationButtonTitle: String = stringResource(android.R.string.cancel),
+    copyToClipBoardButtonTitle: String = "📋",
     onInformationSelected: ((index: Int) -> Unit)? = null,
     onCopyToClipBoard: ((String) -> Unit)? = null,
     onFinished: () -> Unit = {},
@@ -51,10 +52,7 @@ fun UserInformationView(
                         onClick = { it(informationItems.joinToString("\n")) },
                     ) {
                         Text(
-                            modifier = Modifier.graphicsLayer {
-                                colorFilter = ColorFilter.lighting(YubicoGreen, Color(0xFF000000))
-                            },
-                            text = "📋",
+                            text = copyToClipBoardButtonTitle,
                         )
                     }
                 }
