@@ -93,10 +93,10 @@ credentials = [auth_data.credential_data]
 print("New credential created!")
 response = result.response
 
-print("CLIENT DATA:", response.client_data)
-print("ATTESTATION OBJECT:", response.attestation_object)
+print("CLIENT DATA:", response.client_data.hex())
+print("ATTESTATION OBJECT:", response.attestation_object.hex())
 print()
-print("CREDENTIAL DATA:", auth_data.credential_data)
+print("CREDENTIAL DATA:", auth_data.credential_data.hex())
 
 
 # Prepare parameters for getAssertion
