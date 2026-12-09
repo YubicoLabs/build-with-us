@@ -110,6 +110,8 @@ class CredentialContainer(
                 askForPin(operation, device)
             }
         }
+
+        lastOperation = null
     }
 
     private fun requestPin(callback: (String?) -> Unit) {
