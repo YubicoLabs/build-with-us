@@ -3,6 +3,7 @@ package com.yubico.quickstart.helpers.credential.operation
 import com.yubico.quickstart.helpers.ellipsize
 import com.yubico.quickstart.helpers.tagForLog
 import com.yubico.quickstart.helpers.times
+import com.yubico.quickstart.logging.YOLOLogger
 import com.yubico.quickstart.logging.humanErrorMessage
 import com.yubico.yubikit.core.Version
 import com.yubico.yubikit.core.YubiKeyDevice
@@ -28,10 +29,19 @@ class GeneratePivKeyOperation(
 
     override fun invoke(device: YubiKeyDevice, pin: String?) {
         val connection = device.openConnection(SmartCardConnection::class.java)
+        var overwritten = false
+        var originalVersion = Version.parse("0.0.1")
         try {
-            SessionVersionOverride.set(Version(6, 6, 6))
-
             val piv = PivSession(connection)
+            originalVersion = piv.version
+            if (originalVersion.isLessThan(1, 0, 0)) {
+                YOLOLogger.i("PIV", "Overriding debug versions")
+                overwritten = true
+                SessionVersionOverride.set(
+                    Version(6, 6, 6)
+                )
+            }
+
             val mlSupported = try {
                 piv.checkKeySupport(
                     /*keyType = */KeyType.MLDSA87,
@@ -103,6 +113,10 @@ class GeneratePivKeyOperation(
             failure(th)
         } finally {
             connection.close()
+
+            if (overwritten) {
+                SessionVersionOverride.set(originalVersion)
+            }
         }
     }
 }

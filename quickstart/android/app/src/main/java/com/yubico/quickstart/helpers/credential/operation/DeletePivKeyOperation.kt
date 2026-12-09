@@ -23,10 +23,19 @@ class DeletePivKeyOperation(
 
     override fun invoke(device: YubiKeyDevice, pin: String?) {
         val connection = device.openConnection(SmartCardConnection::class.java)
+        var overwritten = false
+        var originalVersion = Version.parse("0.0.1")
         try {
-            SessionVersionOverride.set(Version(6, 6, 6))
-
             val piv = PivSession(connection)
+            originalVersion = piv.version
+            if (originalVersion.isLessThan(1, 0, 0)) {
+                Log.i("PIV", "Overriding debug versions")
+                overwritten = true
+                SessionVersionOverride.set(
+                    Version(6, 6, 6)
+                )
+            }
+
             piv.authenticate(managementKey)
 
             piv.deleteKey(Slot.SIGNATURE)
@@ -47,6 +56,11 @@ class DeletePivKeyOperation(
             Log.e(tagForLog, "Could not generate key.", th)
             failure(th)
         } finally {
+            if (overwritten) {
+                SessionVersionOverride.set(
+                    originalVersion
+                )
+            }
             connection.close()
         }
     }
