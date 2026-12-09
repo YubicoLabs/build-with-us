@@ -51,7 +51,7 @@ class GeneratePivKeyOperation(
 
             piv.authenticate(managementKey)
 
-            val meta = try {
+            var meta = try {
                 piv.getSlotMetadata(Slot.SIGNATURE)
             } catch (_: ApduException) {
                 null
