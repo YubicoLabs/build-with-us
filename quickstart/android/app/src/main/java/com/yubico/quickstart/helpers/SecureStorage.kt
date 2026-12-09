@@ -44,8 +44,9 @@ class SecureStorage(
         val encryptedToken = cipher.doFinal(token)
 
         FileOutputStream(file).use { outputStream ->
-            outputStream.write(name.length)
-            outputStream.write(name.toByteArray())
+            val nameBytes = name.toByteArray()
+            outputStream.write(nameBytes.size)
+            outputStream.write(nameBytes)
             outputStream.write(iv.size)
             outputStream.write(iv)
             outputStream.write(encryptedToken)
