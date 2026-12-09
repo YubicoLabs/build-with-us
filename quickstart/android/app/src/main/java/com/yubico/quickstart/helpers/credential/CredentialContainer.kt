@@ -19,16 +19,8 @@ import com.yubico.yubikit.core.YubiKeyDevice
 import com.yubico.yubikit.core.util.Callback
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
-import kotlin.time.TimeSource.Monotonic.ValueTimeMark
 import com.yubico.quickstart.logging.YOLOLogger as Log
 
-
-private data class LastPin(
-    val pin: String,
-    val timestamp: ValueTimeMark,
-)
 
 class CredentialContainer(
     val activity: Activity,
@@ -68,8 +60,6 @@ class CredentialContainer(
     }
 
     private var lastOperation: Operation? = null
-
-    private var lastPinUsed: LastPin? = null
 
     fun findYubiKeyAndDo(
         operation: Operation
@@ -115,14 +105,6 @@ class CredentialContainer(
     }
 
     private fun requestPin(callback: (String?) -> Unit) {
-        if (lastPinUsed != null &&
-            (lastPinUsed!!.timestamp + 60.seconds).hasNotPassedNow()
-        ) {
-            lastPinUsed = lastPinUsed!!.copy(timestamp = TimeSource.Monotonic.markNow())
-            callback(lastPinUsed?.pin)
-            return
-        }
-
         Dispatchers.Main.dispatch(EmptyCoroutineContext) {
 
             val pinEdit =
@@ -141,10 +123,6 @@ class CredentialContainer(
                     .setPositiveButton(R.string.ok) { dialog, which ->
                         Log.i(tagForLog, "PIN entered.")
                         dialog.dismiss()
-                        lastPinUsed = LastPin(
-                            pin = pinEdit.text.toString(),
-                            timestamp = TimeSource.Monotonic.markNow()
-                        )
                         callback(pinEdit.text.toString())
                     }
                     .setNegativeButton(R.string.cancel) { dialog, which ->
