@@ -3,9 +3,9 @@ package com.yubico.quickstart.helpers
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import com.yubico.quickstart.logging.YOLOLogger as Log
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -95,8 +95,9 @@ class SecureStorage(
                     token = token
                 )
             }
-        } catch (fnf: FileNotFoundException) {
-            return null
+        } catch (th: Throwable) {
+            Log.e(tagForLog, "Could not read '${file.name}' potentially not a secured file.", th)
+            null
         }
     }
 
@@ -126,6 +127,8 @@ class SecureStorage(
 
         if (file.exists()) {
             file.delete()
+        } else {
+            Log.e(tagForLog, "Could not find '${file.name}'.")
         }
     }
 
