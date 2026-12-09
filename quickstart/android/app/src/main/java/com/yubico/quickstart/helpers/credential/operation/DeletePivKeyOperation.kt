@@ -37,10 +37,10 @@ class DeletePivKeyOperation(
                     )
                 }: ${apdu.humanErrorMessage}", apdu
             )
-            Log.e(tagForLog, "Could not generate key.", augmented)
+            Log.e(tagForLog, "Could not delete key.", augmented)
             failure(augmented)
         } catch (th: Throwable) {
-            Log.e(tagForLog, "Could not generate key.", th)
+            Log.e(tagForLog, "Could generally not delete key.", th)
             failure(th)
         } finally {
             connection.close()

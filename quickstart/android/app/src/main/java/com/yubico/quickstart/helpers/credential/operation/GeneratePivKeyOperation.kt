@@ -1,6 +1,5 @@
 package com.yubico.quickstart.helpers.credential.operation
 
-import com.yubico.quickstart.helpers.ellipsize
 import com.yubico.quickstart.helpers.tagForLog
 import com.yubico.quickstart.helpers.times
 import com.yubico.quickstart.logging.YOLOLogger
@@ -12,6 +11,7 @@ import com.yubico.yubikit.piv.KeyType
 import com.yubico.yubikit.piv.PinPolicy
 import com.yubico.yubikit.piv.PivSession
 import com.yubico.yubikit.piv.Slot
+import com.yubico.yubikit.piv.SlotMetadata
 import com.yubico.yubikit.piv.TouchPolicy
 import com.yubico.quickstart.logging.YOLOLogger as Log
 
@@ -44,6 +44,10 @@ class GeneratePivKeyOperation(
             }
 
             Log.i(tagForLog, "Supports ML: $mlSupported")
+            if (!mlSupported) {
+                failure(IllegalStateException("Authenticator doesn't support MLDSA87 keytype."))
+                return
+            }
 
             piv.authenticate(managementKey)
 
@@ -52,11 +56,17 @@ class GeneratePivKeyOperation(
             } catch (_: ApduException) {
                 null
             }
-            Log.i(tagForLog, "Metadata for Signature: $meta")
 
             if (meta == null) {
                 val pkv = piv.generateKey(Slot.SIGNATURE, KeyType.MLDSA87, PinPolicy.DEFAULT, TouchPolicy.DEFAULT)
                 Log.i(tagForLog, "Created new public key in slot SIGNATURE: $pkv")
+            }
+            Log.i(tagForLog, "Metadata for Signature: $meta")
+
+            meta = piv.getSlotMetadata(Slot.SIGNATURE)
+            if (!meta.usesMLAlgorithm()) {
+                failure(IllegalStateException("Slot is not using an ML algorithm."))
+                return
             }
 
             val charPin = pin?.toCharArray() ?: charArrayOf()
@@ -104,4 +114,14 @@ class GeneratePivKeyOperation(
             connection.close()
         }
     }
+}
+
+private fun SlotMetadata.usesMLAlgorithm(): Boolean = when (keyType) {
+    KeyType.MLDSA44 -> true
+    KeyType.MLDSA65 -> true
+    KeyType.MLDSA87 -> true
+    KeyType.MLKEM512 -> true
+    KeyType.MLKEM768 -> true
+    KeyType.MLKEM1024 -> true
+    else -> false
 }
