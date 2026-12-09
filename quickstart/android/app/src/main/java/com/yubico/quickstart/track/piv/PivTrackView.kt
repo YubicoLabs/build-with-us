@@ -51,9 +51,14 @@ fun PivTrackView(
         is PivTrackViewModel.State.Error -> UserInformationView(
             title = typedState.title,
             message = typedState.message,
+            confirmationButtonTitle = stringResource(android.R.string.ok),
             informationItems = typedState.logs,
             onInformationSelected = { onCopyToClipBoard(typedState.logs[it]) },
-            onDismissed = { onCopyToClipBoard(typedState.logs.joinToString("\n")) },
+            onDismissed = if (typedState.logs.isNotEmpty()) {
+                { onCopyToClipBoard(typedState.logs.joinToString("\n")) }
+            } else {
+                null
+            },
             onFinished = onFinished,
         )
 
