@@ -1,9 +1,7 @@
 package com.yubico.quickstart.helpers.credential.operation
 
 import com.yubico.quickstart.helpers.tagForLog
-import com.yubico.yubikit.core.Version
 import com.yubico.yubikit.core.YubiKeyDevice
-import com.yubico.yubikit.core.application.SessionVersionOverride
 import com.yubico.yubikit.core.smartcard.ApduException
 import com.yubico.yubikit.core.smartcard.SmartCardConnection
 import com.yubico.yubikit.piv.KeyType
@@ -65,19 +63,8 @@ class GetPivInfoOperation(
 
     override fun invoke(device: YubiKeyDevice, pin: String?) {
         val connection = device.openConnection(SmartCardConnection::class.java)
-        var overwritten = false
-        var originalVersion = Version.parse("0.0.1")
         try {
             val piv = PivSession(connection)
-
-            originalVersion = piv.version
-            if (originalVersion.isLessThan(1, 0, 0)) {
-                Log.i("PIV", "Overriding debug versions")
-                overwritten = true
-                SessionVersionOverride.set(
-                    Version(6, 6, 6)
-                )
-            }
 
             val pqcAlgorithms = listOf(
                 KeyType.MLDSA44,
@@ -105,7 +92,7 @@ class GetPivInfoOperation(
             val pqcSupported = pqcAlgorithms.values.any()
 
             val info = piv.toInformation(
-                overwritten = overwritten,
+                overwritten = true,
                 pqcSupported = pqcSupported,
                 pqcAlgorithms = pqcAlgorithms
             )
@@ -116,10 +103,6 @@ class GetPivInfoOperation(
             failure(th)
         } finally {
             connection.close()
-
-            if (overwritten) {
-                SessionVersionOverride.set(originalVersion)
-            }
         }
     }
 }

@@ -8,6 +8,8 @@ import com.yubico.quickstart.helpers.credential.operation.DeletePivKeyOperation
 import com.yubico.quickstart.helpers.credential.operation.GeneratePivKeyOperation
 import com.yubico.quickstart.helpers.credential.operation.GetPivInfoOperation
 import com.yubico.quickstart.track.TrackViewModel
+import com.yubico.yubikit.core.Version
+import com.yubico.yubikit.core.application.SessionVersionOverride
 import kotlinx.coroutines.launch
 import com.yubico.quickstart.logging.YOLOLogger as Log
 
@@ -38,7 +40,7 @@ class PivTrackViewModel(
     val state: MutableState<State> = mutableStateOf(State.Select)
 
     override suspend fun execute() {
-        Log.logs.clear()
+        SessionVersionOverride.set(Version(20, 2, 6))
 
         viewModelScope.launch {
             clearLogs()
