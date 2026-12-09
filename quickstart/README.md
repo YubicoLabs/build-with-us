@@ -51,11 +51,11 @@ YubiKey 5.8 implements the latest CTAP 2.3 UX enhancements, including Persistent
 
 As a preparation of the soon to be available quantum computers capable of breaking common encryption, we will be adding Post Quantum Cryptography algorithms to our YubiKeys.
 
-Here you'll find the the current implementations:
+Here you'll find the current implementations:
 
 | Platform | Path
 | :--- | :--- 
-| **Android** | [`/pqcViewModel`](./android/app/src/main/java/com/yubico/quickstart/track/credentials/CredentialTrackViewModel.kt) 
+| **Android** | [`ViewModel`](./android/app/src/main/java/com/yubico/quickstart/track/credentials/CredentialTrackViewModel.kt) 
 | **Python** | [`/python`](./python/example_pqc_credentials.py)
 | *More* | [comming soon](https://www.youtube.com/watch?v=dQw4w9WgXcQ)
 
