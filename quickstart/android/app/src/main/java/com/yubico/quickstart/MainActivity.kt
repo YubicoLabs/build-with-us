@@ -63,6 +63,8 @@ import com.yubico.quickstart.track.credentials.CredentialTrackView
 import com.yubico.quickstart.track.credentials.CredentialTrackViewModel
 import com.yubico.quickstart.track.info.InfoTrackView
 import com.yubico.quickstart.track.info.InfoTrackViewModel
+import com.yubico.quickstart.track.inspector.InspectorTrackView
+import com.yubico.quickstart.track.inspector.InspectorTrackViewModel
 import com.yubico.quickstart.track.piv.PivTrackView
 import com.yubico.quickstart.track.piv.PivTrackViewModel
 import com.yubico.quickstart.track.ppuat.PpuatTrackView
@@ -139,6 +141,7 @@ class MainActivity : ComponentActivity() {
                             null -> SelectTrackView(
                                 tracks = listOf(
                                     stringResource(R.string.track_info),
+                                    stringResource(R.string.track_inspector),
                                     stringResource(R.string.track_credential),
                                     stringResource(R.string.track_ppuat),
                                     stringResource(R.string.track_sign),
@@ -151,6 +154,13 @@ class MainActivity : ComponentActivity() {
 
                             index++ -> InfoTrackView(
                                 vm.trackVm.value as InfoTrackViewModel,
+                                onCopyToClipBoard = vm::copyToClipBoard
+                            ) {
+                                vm.trackNumber.value = null
+                            }
+
+                            index++ -> InspectorTrackView(
+                                vm.trackVm.value as InspectorTrackViewModel,
                                 onCopyToClipBoard = vm::copyToClipBoard
                             ) {
                                 vm.trackNumber.value = null

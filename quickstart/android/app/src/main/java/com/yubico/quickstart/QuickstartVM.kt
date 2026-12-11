@@ -15,6 +15,7 @@ import com.yubico.quickstart.helpers.credential.CredentialContainer
 import com.yubico.quickstart.track.arkg.ARKGTrackViewModel
 import com.yubico.quickstart.track.credentials.CredentialTrackViewModel
 import com.yubico.quickstart.track.info.InfoTrackViewModel
+import com.yubico.quickstart.track.inspector.InspectorTrackViewModel
 import com.yubico.quickstart.track.piv.PivTrackViewModel
 import com.yubico.quickstart.track.ppuat.PpuatTrackViewModel
 import com.yubico.quickstart.track.signing.SigningTrackViewModel
@@ -47,6 +48,7 @@ class QuickstartVM(
         var index = 0
         val newTrackVM = when (trackIndex) {
             index++ -> InfoTrackViewModel(container)
+            index++ -> InspectorTrackViewModel(container)
             index++ -> CredentialTrackViewModel(container, fido)
             index++ -> PpuatTrackViewModel(activity, container)
             index++ -> SigningTrackViewModel(activity, fido)

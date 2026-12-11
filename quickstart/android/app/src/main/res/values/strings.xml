@@ -20,6 +20,7 @@
     <string name="track_one_success_verified_title">Verified?</string>
     <string name="track_credential">Create A Credential</string>
     <string name="track_info">YubiKey Information</string>
+    <string name="track_inspector">PQC Credential Inspector</string>
     <string name="track_ppuat">Persistent PIN/UV Authentication Token</string>
     <string name="track_sign">Signing and Verifying</string>
     <string name="track_arkg">Asynchronous Remote Key Generation</string>
@@ -34,4 +35,6 @@
     <string name="track_piv_select_generate_option">Generate Key Pair And Sign</string>
     <string name="track_piv_select_delete_option">Delete Key Pairs</string>
     <string name="track_piv_key_generated_title">Key Generated</string>
+    <string name="track_inspector_credentials_found_title">Credentials Found</string>
+    <string name="track_inspector_credentials_found_description">The following credentials were found:</string>
 </resources>
