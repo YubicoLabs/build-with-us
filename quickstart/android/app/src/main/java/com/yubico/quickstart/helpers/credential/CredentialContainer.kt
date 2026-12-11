@@ -44,7 +44,7 @@ class CredentialContainer(
 
         try {
             manager.startNfcDiscovery(
-                NfcConfiguration().timeout(60_000),
+                NfcConfiguration().timeout(120_000),
                 activity,
                 nfcListener,
             )
