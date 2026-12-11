@@ -1,6 +1,5 @@
 package com.yubico.quickstart.helpers.credential
 
-import android.R
 import android.app.Activity
 import android.app.AlertDialog
 import android.security.keystore.UserNotAuthenticatedException
@@ -120,12 +119,12 @@ class CredentialContainer(
                 AlertDialog.Builder(activity)
                     .setTitle("Please enter your PIN.")
                     .setView(pinEdit)
-                    .setPositiveButton(R.string.ok) { dialog, which ->
+                    .setPositiveButton(android.R.string.ok) { dialog, which ->
                         Log.i(tagForLog, "PIN entered.")
                         dialog.dismiss()
                         callback(pinEdit.text.toString())
                     }
-                    .setNegativeButton(R.string.cancel) { dialog, which ->
+                    .setNegativeButton(android.R.string.cancel) { dialog, which ->
                         Log.i(tagForLog, "PIN entry cancelled.")
                         dialog.dismiss()
                         callback(null)
