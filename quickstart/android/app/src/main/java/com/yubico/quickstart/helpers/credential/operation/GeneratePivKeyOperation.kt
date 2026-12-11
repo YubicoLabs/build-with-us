@@ -13,6 +13,11 @@ import com.yubico.yubikit.piv.PivSession
 import com.yubico.yubikit.piv.Slot
 import com.yubico.yubikit.piv.SlotMetadata
 import com.yubico.yubikit.piv.TouchPolicy
+import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo
+import org.bouncycastle.crypto.params.MLDSAParameters
+import org.bouncycastle.crypto.params.MLDSAPublicKeyParameters
+import org.bouncycastle.crypto.signers.MLDSASigner
+import org.bouncycastle.pqc.crypto.util.PublicKeyFactory
 import com.yubico.quickstart.logging.YOLOLogger as Log
 
 class GeneratePivKeyOperation(
@@ -74,26 +79,29 @@ class GeneratePivKeyOperation(
 
             piv.verifyPin(charPin)
 
-            val publicKeyValues = piv.getSlotMetadata(Slot.SIGNATURE).publicKeyValues.toPublicKey()
-            val publicKeyValuesHexed = publicKeyValues.encoded.toHexString()
-            Log.i(tagForLog, "PublicKeyValues $publicKeyValuesHexed")
+            val publicKeyBytes = meta.publicKeyValues.encoded
+            val publicKeyBytesHexed = publicKeyBytes.toHexString()
+            Log.i(tagForLog, "PublicKeyValues $publicKeyBytesHexed")
 
             val payload = "hello world"
+            val payloadBytes = payload.toByteArray()
             val signature = piv.rawSignOrDecrypt(
                 Slot.SIGNATURE,
                 KeyType.MLDSA87,
-                payload.toByteArray()
+                payloadBytes
             )
 
             val hexedSign = signature.toHexString()
             Log.i(tagForLog, "signature: $hexedSign")
 
+            val verified = if(verify(publicKeyBytes, payloadBytes, signature)) "👍" else "🚫"
+
             success(
                 """
                     PAYLOAD:    $payload
-                    PUBLIC KEY: ${publicKeyValuesHexed}
-                    SIGNATURE:  ${hexedSign}
-                    VERIFIED:   🤷
+                    PUBLIC KEY: $publicKeyBytesHexed
+                    SIGNATURE:  $hexedSign
+                    VERIFIED:   $verified
                 """.trimIndent()
             )
         } catch (apdu: ApduException) {
@@ -113,6 +121,27 @@ class GeneratePivKeyOperation(
         } finally {
             connection.close()
         }
+    }
+
+    private fun verify(
+        publicKeyBytes: ByteArray,
+        payloadBytes: ByteArray,
+        signature: ByteArray
+    ): Boolean {
+        val spki = SubjectPublicKeyInfo.getInstance(publicKeyBytes)
+        val rawPublicKeyBytes = spki.publicKeyData.octets
+
+        val publicKey = MLDSAPublicKeyParameters(
+            MLDSAParameters.ml_dsa_87,
+            rawPublicKeyBytes
+        )
+
+        val verifier = MLDSASigner()
+        verifier.init(false, publicKey)
+        verifier.update(payloadBytes, 0, payloadBytes.size)
+
+        val verified = verifier.verifySignature(signature)
+        return verified
     }
 }
 

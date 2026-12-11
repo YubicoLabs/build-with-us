@@ -8,7 +8,7 @@ composeBom = "2026.09.00"
 
 logback = "3.0.0"
 yubikit = "3.3.0"
-bouncycastle = "1.86"
+bouncycastle = "1.87"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
