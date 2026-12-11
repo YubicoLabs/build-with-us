@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -55,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yubico.quickstart.logging.YOLOLogger
 import com.yubico.quickstart.track.UserInformationView
 import com.yubico.quickstart.track.arkg.ARKGTrackView
@@ -63,6 +63,10 @@ import com.yubico.quickstart.track.credentials.CredentialTrackView
 import com.yubico.quickstart.track.credentials.CredentialTrackViewModel
 import com.yubico.quickstart.track.info.InfoTrackView
 import com.yubico.quickstart.track.info.InfoTrackViewModel
+import com.yubico.quickstart.track.inspector.InspectorTrackView
+import com.yubico.quickstart.track.inspector.InspectorTrackViewModel
+import com.yubico.quickstart.track.piv.PivTrackView
+import com.yubico.quickstart.track.piv.PivTrackViewModel
 import com.yubico.quickstart.track.ppuat.PpuatTrackView
 import com.yubico.quickstart.track.ppuat.PpuatTrackViewModel
 import com.yubico.quickstart.track.signing.SigningTrackView
@@ -121,9 +125,9 @@ class MainActivity : ComponentActivity() {
                                     trackNumber = 1337
                                 }
                             ) {
-                                Icon(
-                                    painter = painterResource(android.R.drawable.ic_menu_agenda),
-                                    contentDescription = null
+                                Text(
+                                    fontSize = 34.sp,
+                                    text = "🗒️"
                                 )
                             }
                         }
@@ -137,10 +141,12 @@ class MainActivity : ComponentActivity() {
                             null -> SelectTrackView(
                                 tracks = listOf(
                                     stringResource(R.string.track_info),
+                                    stringResource(R.string.track_inspector),
                                     stringResource(R.string.track_credential),
                                     stringResource(R.string.track_ppuat),
                                     stringResource(R.string.track_sign),
-                                    stringResource(R.string.track_arkg)
+                                    stringResource(R.string.track_arkg),
+                                    stringResource(R.string.track_piv),
                                 )
                             ) {
                                 vm.startTrack(it, this@MainActivity)
@@ -148,6 +154,13 @@ class MainActivity : ComponentActivity() {
 
                             index++ -> InfoTrackView(
                                 vm.trackVm.value as InfoTrackViewModel,
+                                onCopyToClipBoard = vm::copyToClipBoard
+                            ) {
+                                vm.trackNumber.value = null
+                            }
+
+                            index++ -> InspectorTrackView(
+                                vm.trackVm.value as InspectorTrackViewModel,
                                 onCopyToClipBoard = vm::copyToClipBoard
                             ) {
                                 vm.trackNumber.value = null
@@ -181,6 +194,13 @@ class MainActivity : ComponentActivity() {
                                 vm.trackNumber.value = null
                             }
 
+                            index++ -> PivTrackView(
+                                vm.trackVm.value as PivTrackViewModel,
+                                onCopyToClipBoard = vm::copyToClipBoard
+                            ) {
+                                vm.trackNumber.value = null
+                            }
+
                             1337 -> {
                                 val logs = YOLOLogger.logs
 
@@ -189,7 +209,7 @@ class MainActivity : ComponentActivity() {
                                     message = "",
                                     informationItems = logs,
                                     onInformationSelected = { vm.copyToClipBoard(logs[it]) },
-                                    onCopyToClipBoard = vm::copyToClipBoard,
+                                    onDismissed = { vm.copyToClipBoard(logs.joinToString("\n")) },
                                     onConfirm = { trackNumber = null },
                                     confirmationButtonTitle = "Done",
                                     onFinished = { trackNumber = null },
@@ -242,7 +262,7 @@ fun SelectTrackView(
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp, vertical = 8.dp)
                     .size(150.dp),
-                painter = painterResource(R.mipmap.ic_launcher_foreground_trim),
+                painter = painterResource(R.mipmap.ic_launcher_foreground),
                 contentDescription = null
             )
         }

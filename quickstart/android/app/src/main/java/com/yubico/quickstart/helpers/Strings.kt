@@ -40,3 +40,6 @@ fun ByteArray.sha256(): ByteArray = SHA256.Digest().digest(this)
 
 operator fun String.times(n: Int): String = (0..<n).joinToString("") { this }
 operator fun Int.times(toRepeat: String): String = toRepeat * this
+
+val Any.tagForLog: String
+    get() = javaClass.canonicalName ?: "{unknown}"

@@ -1,5 +1,8 @@
-package com.yubico.quickstart.helpers
+package com.yubico.quickstart.helpers.credential
 
+import com.yubico.quickstart.helpers.decode64
+import com.yubico.quickstart.helpers.optNestedString
+import com.yubico.quickstart.helpers.pretty
 import com.yubico.quickstart.math.Arkg
 import com.yubico.yubikit.fido.Cbor
 import org.bouncycastle.math.ec.ECPoint

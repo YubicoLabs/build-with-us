@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.yubico.quickstart.R
+import com.yubico.quickstart.helpers.ellipsize
 import com.yubico.quickstart.track.InProgressView
 import com.yubico.quickstart.track.UserInformationView
 
@@ -33,11 +34,22 @@ fun PpuatTrackView(
             onFinished = onFinished,
         )
 
-        is PpuatTrackViewModel.State.TokenPresent -> UserInformationView(
-            title = "Stored token found",
-            message = "Shall we check the credentials with that token?",
-            confirmationButtonTitle = "Enumerate Credentials with token",
-            onConfirm = { vm.showCredentialsWithToken(typedState.token) },
+        is PpuatTrackViewModel.State.TokenBlobsPresent -> UserInformationView(
+            title = "Stored token(s) found",
+            message = "Select token to continue:",
+            informationItems = typedState.blobs.map {
+                "${it.name}(@${it.serial})\n${it.token.toHexString().ellipsize(16)}"
+            },
+            onInformationSelected = { vm.showCredentials(typedState.blobs[it]) },
+            dismissButtonTitle = "Delete All Tokens",
+            onDismissed = {
+                typedState.blobs.forEach {
+                    vm.deleteToken(it.serial)
+                }
+            },
+            confirmationButtonTitle = "Create New Token",
+            onConfirm = { vm.createToken() },
+            onFinished = onFinished,
         )
 
         is PpuatTrackViewModel.State.ListCredentialsWithToken -> UserInformationView(
@@ -45,7 +57,7 @@ fun PpuatTrackView(
             message = "The following credentials were found for a token with length ${typedState.token.size}:",
             informationItems = typedState.credentials,
             confirmationButtonTitle = "Delete Token",
-            onConfirm = vm::deleteToken,
+            onConfirm = { vm.deleteToken(typedState.serial) },
             onFinished = onFinished,
             onInformationSelected = {
                 onCopyToClipBoard(
@@ -59,9 +71,8 @@ fun PpuatTrackView(
             message = typedState.message,
             informationItems = typedState.logs,
             onInformationSelected = { onCopyToClipBoard(typedState.logs[it]) },
-            onCopyToClipBoard = onCopyToClipBoard,
-            onConfirm = vm::deleteToken,
-            confirmationButtonTitle = "Delete Token?",
+            onDismissed = { onCopyToClipBoard(typedState.logs.joinToString("\n")) },
+            confirmationButtonTitle = "Ok",
             onFinished = onFinished,
         )
     }

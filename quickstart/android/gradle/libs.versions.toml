@@ -7,8 +7,8 @@ kotlin = "2.4.20"
 composeBom = "2026.09.00"
 
 logback = "3.0.0"
-yubikit = "3.2.1"
-bouncycastle = "1.86"
+yubikit = "3.3.0"
+bouncycastle = "1.87"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -25,6 +25,7 @@ logback = { group = "com.github.tony19", name = "logback-android", version.ref =
 
 yubikit-fido-android-ui = { group = "com.yubico.yubikit", name = "fido-android-ui", version.ref = "yubikit" }
 yubikit-android = { group = "com.yubico.yubikit", name = "android", version.ref = "yubikit" }
+yubikit-piv = { group = "com.yubico.yubikit", name = "piv", version.ref = "yubikit" }
 yubikit-management = { group = "com.yubico.yubikit", name = "management", version.ref = "yubikit" }
 bouncycastle = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
 

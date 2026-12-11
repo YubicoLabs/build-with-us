@@ -1,14 +1,12 @@
 package com.yubico.quickstart.track.arkg
 
-import android.app.Activity
-import android.app.Application
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.yubico.quickstart.helpers.DOMAIN
 import com.yubico.quickstart.helpers.DOMAIN_NAME
-import com.yubico.quickstart.helpers.DerivedPublicKey
-import com.yubico.quickstart.helpers.extractSignature
+import com.yubico.quickstart.helpers.credential.DerivedPublicKey
+import com.yubico.quickstart.helpers.credential.extractSignature
 import com.yubico.quickstart.helpers.sha256
 import com.yubico.quickstart.math.Arkg.verifySignature
 import com.yubico.quickstart.math.createSignCredentialCreateOption
@@ -24,8 +22,8 @@ import kotlin.random.Random
 import com.yubico.quickstart.logging.YOLOLogger as Log
 
 class ARKGTrackViewModel(
-    application: Application
-) : TrackViewModel(application) {
+    val fido: FidoClient,
+) : TrackViewModel() {
 
     sealed class State {
         data class PublicKeysDerived(
@@ -51,12 +49,8 @@ class ARKGTrackViewModel(
 
     val state: MutableState<State> = mutableStateOf(State.InProgress)
 
-    lateinit var client: FidoClient
-
-    override suspend fun execute(client: FidoClient, activity: Activity) {
+    override suspend fun execute() {
         clearLogs()
-
-        this.client = client
 
         val challenge = Random.nextBytes(32)
         val sampleUserId: String = UUID.randomUUID().toString()
@@ -68,7 +62,7 @@ class ARKGTrackViewModel(
             sampleUserId
         )
 
-        val credentialResult = client.makeCredential(
+        val credentialResult = fido.makeCredential(
             origin = Origin("https://$DOMAIN"),
             request = requestJson,
             clientDataHash = null, // let the SDK calculate
@@ -116,7 +110,7 @@ class ARKGTrackViewModel(
             Log.i("CREDGET", "REQUEST_JSON")
             Log.i("CREDGET", assertionRequest)
 
-            val result = client.getAssertion(
+            val result = fido.getAssertion(
                 origin = Origin("https://$DOMAIN"),
                 request = assertionRequest,
                 clientDataHash = null,

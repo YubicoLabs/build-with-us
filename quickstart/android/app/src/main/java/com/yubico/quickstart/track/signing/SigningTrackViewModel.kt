@@ -1,14 +1,13 @@
 package com.yubico.quickstart.track.signing
 
 import android.app.Activity
-import android.app.Application
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.yubico.quickstart.helpers.DOMAIN
 import com.yubico.quickstart.helpers.DOMAIN_NAME
-import com.yubico.quickstart.helpers.DerivedPublicKey
-import com.yubico.quickstart.helpers.extractSignature
+import com.yubico.quickstart.helpers.credential.DerivedPublicKey
+import com.yubico.quickstart.helpers.credential.extractSignature
 import com.yubico.quickstart.helpers.sha256
 import com.yubico.quickstart.math.Arkg.verifySignature
 import com.yubico.quickstart.math.createSignCredentialCreateOption
@@ -25,8 +24,10 @@ import kotlin.random.asKotlinRandom
 import com.yubico.quickstart.logging.YOLOLogger as Log
 
 class SigningTrackViewModel(
-    application: Application
-) : TrackViewModel(application) {
+    activity: Activity,
+    val client: FidoClient,
+    val message: String = activity.loadFrankestein()
+) : TrackViewModel() {
 
     sealed class State {
         data class SignedAndVerified(
@@ -47,7 +48,7 @@ class SigningTrackViewModel(
 
     val state: MutableState<State> = mutableStateOf(State.InProgress)
 
-    override suspend fun execute(client: FidoClient, activity: Activity) {
+    override suspend fun execute() {
         viewModelScope.launch {
             clearLogs()
             state.value = State.InProgress
@@ -58,7 +59,6 @@ class SigningTrackViewModel(
             val publicKey = credential.derivePublicKeys(keyCount = 1)?.first()
                 ?: throw IllegalStateException("Couldn't generate public key.")
 
-            val message = loadFrankestein()
             val messageSha256 = message.toByteArray().sha256()
 
             state.value = attestCredentialAndSign(
@@ -155,7 +155,9 @@ class SigningTrackViewModel(
             }
     }
 
-    private fun loadFrankestein(): String = String(
-        getApplication<Application>().assets.open("frankenstein.txt").readBytes()
-    )
+    companion object {
+        private fun Activity.loadFrankestein(): String = String(
+            assets.open("frankenstein.txt").readBytes()
+        )
+    }
 }

@@ -29,7 +29,7 @@ fun SuccessView(
     onFinished: () -> Unit
 ) {
     Card(
-        modifier = Modifier.Companion
+        modifier = Modifier
             .padding(32.dp),
     ) {
         Box(

@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.yubico.quickstart.R
-import com.yubico.quickstart.helpers.DerivedPublicKey
+import com.yubico.quickstart.helpers.credential.DerivedPublicKey
 import com.yubico.quickstart.helpers.ellipsize
 import com.yubico.quickstart.helpers.times
 import com.yubico.quickstart.track.InProgressView
@@ -30,7 +30,7 @@ fun ARKGTrackView(
             message = typedState.message,
             informationItems = typedState.logs,
             onInformationSelected = { onCopyToClipBoard(typedState.logs[it]) },
-            onCopyToClipBoard = onCopyToClipBoard,
+            onDismissed = { onCopyToClipBoard(typedState.logs.joinToString("\n")) },
             onFinished = onFinished,
         )
 

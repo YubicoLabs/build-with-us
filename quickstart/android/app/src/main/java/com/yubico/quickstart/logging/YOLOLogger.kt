@@ -7,6 +7,8 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.classic.spi.LoggingEvent
 import ch.qos.logback.classic.spi.ThrowableProxy
 import com.yubico.yubikit.core.fido.CtapException
+import com.yubico.yubikit.core.smartcard.ApduException
+import com.yubico.yubikit.core.smartcard.SW
 
 class YOLOLogger : LogcatAppender() {
     companion object {
@@ -130,7 +132,7 @@ private val ILoggingEvent.tag: String
     }
 
 // see https://fidoalliance.org/specs/fido-v2.1-ps-20210615/fido-client-to-authenticator-protocol-v2.1-ps-errata-20220621.html#error-responses
-private val CtapException.humanErrorMessage: String
+val CtapException.humanErrorMessage: String
     get() = String.format("0x%02X - ", ctapError) + when (ctapError) {
         CtapException.ERR_SUCCESS -> "success: Indicates successful response."
         CtapException.ERR_INVALID_COMMAND -> "invalid command: The command is not a valid CTAP command."
@@ -188,4 +190,28 @@ private val CtapException.humanErrorMessage: String
         CtapException.ERR_VENDOR_FIRST -> "vendor first: Vendor specific error."
         CtapException.ERR_VENDOR_LAST -> "vendor last: Vendor specific error."
         else -> "unknown error"
+    }
+
+val ApduException.humanErrorMessage: String
+    get() = when (sw) {
+        SW.NO_INPUT_DATA -> "No input data."
+        SW.VERIFY_FAIL_NO_RETRY -> "Verify fail no retry."
+        SW.MEMORY_ERROR -> "Memory error."
+        SW.WRONG_LENGTH -> "Wrong length."
+        SW.SECURITY_CONDITION_NOT_SATISFIED -> "Security condition not satisfied."
+        SW.AUTH_METHOD_BLOCKED -> "Auth method blocked."
+        SW.DATA_INVALID -> "Data invalid."
+        SW.CONDITIONS_NOT_SATISFIED -> "Conditions not satisfied."
+        SW.COMMAND_NOT_ALLOWED -> "Command not allowed."
+        SW.INCORRECT_PARAMETERS -> "Incorrect parameters."
+        SW.FUNCTION_NOT_SUPPORTED -> "Function not supported."
+        SW.FILE_NOT_FOUND -> "File not found."
+        SW.NO_SPACE -> "No space."
+        SW.REFERENCED_DATA_NOT_FOUND -> "Referenced data not found."
+        SW.WRONG_PARAMETERS_P1P2 -> "Wrong parameters p1p2."
+        SW.INVALID_INSTRUCTION -> "Invalid instruction."
+        SW.CLASS_NOT_SUPPORTED -> "Class not supported."
+        SW.COMMAND_ABORTED -> "Command aborted."
+        SW.OK -> "Ok."
+        else -> "Unknown."
     }
